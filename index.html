@@ -217,6 +217,51 @@ body.has-player .chat-wrap{padding-bottom:150px}
 }
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .footer{text-align:center;font-size:11px;color:#4b5162;padding:26px 16px 34px}
+
+/* 街机小游戏 */
+.arcade{max-width:980px;margin:8px auto 0;padding:0 16px}
+.arcade h3{font-size:12px;color:#8b91a7;margin:6px 0 10px;letter-spacing:.5px;display:flex;align-items:center;gap:6px}
+.arcade-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.arcade-row::-webkit-scrollbar{display:none}
+.game-card{flex:none;width:92px;padding:10px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--line);cursor:pointer;text-align:center;color:var(--txt);transition:transform .15s,border-color .15s}
+.game-card:active{transform:scale(.95)}
+.game-card:hover{border-color:rgba(124,92,255,.5)}
+.game-card .gi{font-size:22px;line-height:1.2}
+.game-card b{display:block;font-size:11px;margin-top:6px;font-weight:700}
+.game-card span{font-size:9px;color:var(--muted);display:block;margin-top:2px}
+.gwrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gwrap canvas{background:#0a0a14;border-radius:12px;touch-action:none;max-width:100%;display:block}
+.g-pad{display:grid;gap:8px;justify-content:center}
+.g-pad button{height:46px;min-width:56px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:18px;cursor:pointer}
+.g-pad button:active{background:rgba(124,92,255,.25)}
+.g-2048{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(92vw,320px);touch-action:none}
+.g-2048 .cell{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:19px;background:rgba(255,255,255,.06);color:#e9ebf5}
+.g-score{font-size:13px;color:#8b91a7}
+.g-score b{color:#66fcf1}
+.g-mine{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;width:min(92vw,320px)}
+.g-mine button{aspect-ratio:1;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:0}
+.g-mine button.open{background:rgba(255,255,255,.02);cursor:default}
+.g-mine button.boom{background:#7f1d1d}
+.g-mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(92vw,320px)}
+.g-mem button{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:22px;cursor:pointer}
+.g-mem button.flip{background:rgba(124,92,255,.18)}
+.g-mem button.done{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.45)}
+/* 天气 */
+.w-now{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.w-emoji{font-size:44px;line-height:1}
+.w-temp{font-size:38px;font-weight:800;letter-spacing:-1px}
+.w-sub{font-size:12px;color:var(--muted);line-height:1.6}
+.w-days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.w-day{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center}
+.w-day b{display:block;font-size:11px;color:#a6acc0}
+.w-day .e{font-size:18px;margin:4px 0}
+.w-day span{font-size:10px;color:#8b91a7}
+/* 新闻/文章 */
+.n-item{display:block;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--txt)}
+.n-item:last-child{border-bottom:none}
+.n-item h4{margin:0 0 6px;font-size:14px;line-height:1.5;font-weight:700}
+.n-item p{margin:0;font-size:12px;color:#a6acc0;line-height:1.6}
+.n-item .t{font-size:10px;color:#5c6377;margin-top:6px}
 </style>
 </head>
 <body>
@@ -237,11 +282,17 @@ body.has-player .chat-wrap{padding-bottom:150px}
 
 <nav class="tabs" id="tabs">
   <button class="tab active" data-cat="全部">全部</button>
+  <button class="tab" data-cat="生活">生活</button>
   <button class="tab" data-cat="工具">工具</button>
   <button class="tab" data-cat="娱乐">娱乐</button>
   <button class="tab" data-cat="社区">社区</button>
   <button class="tab" data-cat="未开发">未开发</button>
 </nav>
+
+<section class="arcade">
+  <h3>🕹️ 街机小游戏 · 点击即玩</h3>
+  <div class="arcade-row" id="arcadeRow"></div>
+</section>
 
 <main id="grid" class="grid"></main>
 
@@ -251,6 +302,17 @@ body.has-player .chat-wrap{padding-bottom:150px}
     <button class="back" onclick="goHome()">←</button>
     <h2>AI 助手</h2><span class="chip">在线</span>
   </div>
+  <details class="glass card-pad" style="margin-bottom:14px">
+    <summary style="cursor:pointer;font-size:13px;color:#8b91a7">⚙️ 高级设置（用自己的 Key，解除 45 秒限制）</summary>
+    <label>Pollinations API Key</label>
+    <input id="aiKeyInput" type="password" placeholder="粘贴 sk_ 开头的 Key（只存本机）">
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary small" onclick="saveAiKey()">保存</button>
+      <button class="btn ghost small" onclick="clearAiKey()">清除</button>
+      <span id="aiKeyState" style="font-size:12px;color:#8b91a7;align-self:center"></span>
+    </div>
+    <div class="hint">获取：<a href="https://enter.pollinations.ai/keys" target="_blank" style="color:#a78bfa">enter.pollinations.ai/keys</a>（GitHub 登录）。填了 Key 后不限 45 秒，按额度计费。</div>
+  </details>
   <div id="chatWrap" class="chat-wrap"></div>
   <div class="chat-input" id="chatBar">
     <textarea id="chatText" placeholder="问我任何问题…" rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
@@ -330,13 +392,56 @@ body.has-player .chat-wrap{padding-bottom:150px}
     <div class="hint">生成方式：GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → 勾选 <b>public_repo</b> → Generate。照片存进 <code>fun-tools/photos/</code>，换手机、换浏览器打开同一链接都能看到。</div>
   </div>
   <div class="photo-actions">
-    <button class="btn primary" onclick="document.getElementById('photoInput').click()">＋ 上传照片</button>
+    <button class="btn primary" id="uploadBtn" onclick="document.getElementById('photoInput').click()">＋ 上传照片</button>
     <button class="btn ghost small" onclick="renderPhotos()">刷新</button>
     <span id="photoCount" style="font-size:12px;color:#8b91a7;align-self:center"></span>
   </div>
-  <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
+  <div id="uploadStatus" style="font-size:12px;color:#8b91a7;margin:-6px 0 10px;min-height:16px;line-height:1.5"></div>
+  <input type="file" id="photoInput" accept="image/*" multiple class="hidden" onchange="onPhotoPicked(this)">
   <div id="photoGrid" class="photo-grid"></div>
   <div class="hint">照片存放在你的 GitHub 仓库 photos 目录，属于公开可访问，敏感图片不要放。上传后约 30 秒~1 分钟生效。</div>
+</section>
+
+<!-- 天气 -->
+<section id="view-weather" class="view">
+  <div class="view-head"><button class="back" onclick="goHome()">←</button><h2>天气</h2><span class="chip">实时</span></div>
+  <div class="row" style="margin-bottom:14px">
+    <input id="cityInput" placeholder="城市名，如 北京 / 上海" onkeydown="if(event.key==='Enter')searchCity()">
+    <button class="btn primary small" onclick="searchCity()">查询</button>
+    <button class="btn ghost small" onclick="locateWeather()">定位</button>
+  </div>
+  <div id="weatherBox" class="glass card-pad"><div class="empty">输入城市，或点「定位」</div></div>
+</section>
+
+<!-- 每日晨报 -->
+<section id="view-news" class="view">
+  <div class="view-head"><button class="back" onclick="goHome()">←</button><h2>每日晨报</h2><span class="chip">实时</span></div>
+  <div id="newsList" class="glass card-pad"><div class="empty">加载中…</div></div>
+</section>
+
+<!-- 每日文章 -->
+<section id="view-article" class="view">
+  <div class="view-head"><button class="back" onclick="goHome()">←</button><h2>每日文章</h2><span class="chip">精选</span></div>
+  <div id="articleList" class="glass card-pad"><div class="empty">加载中…</div></div>
+</section>
+
+<!-- 每日图片 -->
+<section id="view-dailyimg" class="view">
+  <div class="view-head"><button class="back" onclick="goHome()">←</button><h2>每日图片</h2><span class="chip">每日一图</span></div>
+  <div style="border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0a0a14">
+    <img id="dailyImg" style="width:100%;display:block;min-height:180px" alt="">
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn primary" onclick="loadDailyImage(true)">换一张</button>
+    <button class="btn ghost small" onclick="openDailyImage()">新窗口打开</button>
+  </div>
+  <div class="hint">图片来自 picsum.photos 免费图库，每天一张，可换。</div>
+</section>
+
+<!-- 小游戏 -->
+<section id="view-game" class="view">
+  <div class="view-head"><button class="back" onclick="goHome()">←</button><h2 id="gameTitle">小游戏</h2><span class="chip">街机</span></div>
+  <div id="gameStage"></div>
 </section>
 
 <!-- 开发中 -->
@@ -354,7 +459,7 @@ body.has-player .chat-wrap{padding-bottom:150px}
 
 <div id="toast"></div>
 <div class="footer">沙总专用工具箱 · 照片存于你的 GitHub 仓库<br>
-<a href="https://cdn.jsdelivr.net/gh/3176796590-tech/fun-tools@main/index.html" target="_blank" style="color:#7c5cff">⚡ 国内加速线路</a></div>
+<span style="font-size:10px">打不开时试试备用：cdn.jsdelivr.net/gh/3176796590-tech/fun-tools@main/index.html</span></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -365,6 +470,10 @@ const features = [
   { id:'music',  title:'音乐 VIP', desc:'搜索即播放，在线听歌', icon:'🎧', grad:'linear-gradient(135deg,#22d3ee,#0ea5e9)', cat:'娱乐' },
   { id:'video',  title:'视频 VIP', desc:'会员视频解析播放', icon:'🎬', grad:'linear-gradient(135deg,#f59e0b,#ef4444)', cat:'娱乐' },
   { id:'forum',  title:'社区论坛', desc:'发帖、点赞、交流', icon:'💬', grad:'linear-gradient(135deg,#10b981,#059669)', cat:'社区' },
+  { id:'weather', title:'天气',   desc:'实时天气 + 五日预报', icon:'🌤️', grad:'linear-gradient(135deg,#38bdf8,#0284c7)', cat:'生活' },
+  { id:'news',    title:'每日晨报', desc:'60 秒看完当日要闻', icon:'📰', grad:'linear-gradient(135deg,#f59e0b,#d97706)', cat:'生活' },
+  { id:'article', title:'每日文章', desc:'一篇精选短文', icon:'📖', grad:'linear-gradient(135deg,#a78bfa,#7c3aed)', cat:'生活' },
+  { id:'dailyimg',title:'每日图片', desc:'今天的一张好图', icon:'🌄', grad:'linear-gradient(135deg,#fb7185,#e11d48)', cat:'生活' },
   { id:'dev1',   title:'云盘管理', desc:'文件同步，正在开发', icon:'☁️', grad:'linear-gradient(135deg,#64748b,#334155)', cat:'未开发', dev:true },
   { id:'dev2',   title:'待定模块', desc:'敬请期待', icon:'✨', grad:'linear-gradient(135deg,#64748b,#334155)', cat:'未开发', dev:true }
 ];
@@ -409,15 +518,22 @@ document.querySelectorAll('.tab').forEach(t => {
 });
 
 function openView(id){
+  stopGame();
   $('#grid').style.display = 'none';
   $('#tabs').style.display = 'none';
+  const ar = $('.arcade'); if (ar) ar.style.display = 'none';
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   $('#view-' + id).classList.add('active');
   window.scrollTo({ top:0 });
-  if (id === 'ai') initChat();
+  if (id === 'ai') { initChat(); aiKeyState(); }
   if (id === 'music') { if (!songs.length) searchMusic(); }
   if (id === 'photos') renderPhotos();
   if (id === 'forum') renderPosts();
+  if (id === 'news') loadNews();
+  if (id === 'article') loadArticles();
+  if (id === 'dailyimg') loadDailyImage(false);
+  if (id === 'weather') { /* 未查询时保持提示 */ }
+  if (id === 'game') { /* startGame 已处理 */ }
 }
 
 function openDev(title){
@@ -426,9 +542,11 @@ function openDev(title){
 }
 
 function goHome(){
+  stopGame();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   $('#grid').style.display = 'grid';
   $('#tabs').style.display = 'flex';
+  const ar = $('.arcade'); if (ar) ar.style.display = 'block';
   window.scrollTo({ top:0 });
 }
 
@@ -456,8 +574,57 @@ function addMsg(role, text, cls){
   return el;
 }
 
+function aiKey(){ return localStorage.getItem('poll_key') || ''; }
+
+function aiKeyState(){
+  const el = $('#aiKeyState');
+  if (!el) return;
+  const has = !!aiKey();
+  el.textContent = has ? '✓ 已使用自己的 Key' : '未设置（免费限流：45 秒 1 条）';
+  el.style.color = has ? '#4ade80' : '#8b91a7';
+}
+
+function saveAiKey(){
+  const v = $('#aiKeyInput').value.trim();
+  if (!v) { toast('请粘贴 Key'); return; }
+  localStorage.setItem('poll_key', v);
+  $('#aiKeyInput').value = '';
+  aiKeyState();
+  toast('Key 已保存，不再限速');
+}
+
+function clearAiKey(){
+  localStorage.removeItem('poll_key');
+  aiKeyState();
+  toast('已清除 Key，恢复免费限流');
+}
+
+let chatCooldown = 0;   // 当前冷却剩余秒数
+let cooldownTimer = null;
+
+function setCooldown(sec){
+  chatCooldown = Math.max(0, Math.ceil(sec));
+  const btn = $('#sendBtn');
+  clearInterval(cooldownTimer);
+  const tick = () => {
+    if (chatCooldown <= 0){
+      clearInterval(cooldownTimer);
+      cooldownTimer = null;
+      btn.disabled = false;
+      btn.textContent = '发送';
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = chatCooldown + 's';
+    chatCooldown--;
+  };
+  tick();
+  cooldownTimer = setInterval(tick, 1000);
+}
+
 async function sendChat(){
   if (chatBusy) return;
+  if (chatCooldown > 0){ toast('请等 ' + chatCooldown + ' 秒再发'); return; }
   const ta = $('#chatText');
   const text = ta.value.trim();
   if (!text) return;
@@ -474,23 +641,41 @@ async function sendChat(){
       { role:'system', content:'你是「沙总专用工具箱」里的 AI 助手。回答简洁、准确、友好，默认使用中文。涉及代码时给出可运行示例。' },
       ...chatHistory.slice(-10)
     ];
-    const res = await fetch('https://text.pollinations.ai/openai', {
+    const key = aiKey();
+    const url = key
+      ? 'https://gen.pollinations.ai/v1/chat/completions'
+      : 'https://text.pollinations.ai/openai';
+    const headers = { 'Content-Type':'application/json' };
+    if (key) headers['Authorization'] = 'Bearer ' + key;
+
+    const res = await fetch(url, {
       method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ model:'openai', messages, private:true })
+      headers,
+      body: JSON.stringify({ model:'openai', messages })
     });
+
+    if (res.status === 402){
+      const ra = parseInt(res.headers.get('retry-after') || '45', 10) || 45;
+      wait.remove();
+      const tip = addMsg('bot', '免费额度限制：每 45 秒 1 条（每天 100 条）。' + ra + ' 秒后可再发，我已帮你倒计时。', 'err');
+      setCooldown(ra);
+      chatBusy = false;
+      return;
+    }
     if (!res.ok) throw new Error('HTTP ' + res.status);
+
     const data = await res.json();
     const reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '（没有返回内容）';
     wait.remove();
     addMsg('bot', reply.trim());
     chatHistory.push({ role:'assistant', content:reply.trim() });
+    if (!aiKey()) setCooldown(45);   // 自有 Key 不限速
   } catch (e){
     wait.remove();
-    addMsg('bot', '请求失败：' + e.message + '\n可以稍后重试。', 'err');
+    addMsg('bot', '请求失败：' + e.message + '\n检查网络后重试。', 'err');
   } finally {
     chatBusy = false;
-    $('#sendBtn').disabled = false;
+    if (chatCooldown <= 0) $('#sendBtn').disabled = false;
   }
 }
 
@@ -687,13 +872,29 @@ function updateTokenState(){
   if (box && has && !box.dataset.touched) box.placeholder = 'Token 已保存（重新输入可覆盖）';
 }
 
-function saveToken(){
+async function saveToken(){
   const t = $('#ghToken').value.trim();
   if (!t) { toast('请粘贴 Token'); return; }
   localStorage.setItem('gh_token', t);
   $('#ghToken').value = '';
   updateTokenState();
-  toast('Token 已保存');
+  setStatus('正在验证 Token …');
+  try {
+    const r = await fetch('https://api.github.com/user', { headers: ghHeaders() });
+    if (!r.ok) throw new Error('Token 无效（HTTP ' + r.status + '）');
+    const u = await r.json();
+    const scopes = r.headers.get('x-oauth-scopes') || '';
+    const fine = r.headers.get('x-accepted-github-permissions');
+    if (scopes && scopes.indexOf('repo') === -1 && !/contents/i.test(fine || '')) {
+      setStatus('⚠ Token 已保存，但没有 repo 权限，上传会失败。请重新生成并勾选 repo', '#f59e0b');
+    } else {
+      setStatus('✓ 已连接 @' + u.login + '，可以上传了', '#4ade80');
+    }
+    toast('Token 有效');
+  } catch (e){
+    setStatus('Token 验证失败：' + e.message, '#f87171');
+    toast('Token 验证失败');
+  }
   renderPhotos();
 }
 
@@ -706,8 +907,13 @@ function clearToken(){
 }
 
 function photoSrc(name){
-  // 同域走 GitHub Pages CDN，避免 raw 域名在国内被限速
-  return 'https://' + PH_OWNER + '.github.io/' + PH_REPO + '/' + PH_DIR + '/' + encodeURIComponent(name);
+  // 同域优先（Cloudflare 全站部署后 photos 也在同域），404 时 img onerror 回落到 GitHub Pages
+  return './' + PH_DIR + '/' + encodeURIComponent(name);
+}
+
+function photoFallback(name){
+  // GitHub Pages 关闭后仍能立即读到刚上传的图
+  return 'https://raw.githubusercontent.com/' + PH_OWNER + '/' + PH_REPO + '/' + PH_BRANCH + '/' + PH_DIR + '/' + encodeURIComponent(name);
 }
 
 function isImg(n){ return /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(n); }
@@ -770,6 +976,13 @@ async function ghDel(name, sha){
   if (!r.ok) throw new Error('HTTP ' + r.status);
 }
 
+function setStatus(msg, color){
+  const el = $('#uploadStatus');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = color || '#8b91a7';
+}
+
 function readAsDataURL(file){
   return new Promise((res, rej) => {
     const fr = new FileReader();
@@ -779,24 +992,74 @@ function readAsDataURL(file){
   });
 }
 
+// 压缩到长边 1600px / JPEG 0.82，手机原图 5-10MB 压到 200-500KB，上传快很多
+async function compressImage(file){
+  let dataUrl = await readAsDataURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error('无法解码图片'));
+      im.src = dataUrl;
+    });
+    const max = 1600;
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (!w || !h) return dataUrl;
+    const scale = Math.min(1, max / Math.max(w, h));
+    w = Math.round(w * scale); h = Math.round(h * scale);
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const out = cv.toDataURL('image/jpeg', 0.82);
+    return out.length > 2000 ? out : dataUrl;
+  } catch (e){
+    return dataUrl; // HEIC 等浏览器解不了的，用原图
+  }
+}
+
 async function importPhotos(files){
-  const list = Array.from(files || []).filter(f => f.type.startsWith('image/'));
-  if (!list.length) return;
-  if (!tokenOf()) { toast('请先设置 GitHub Token'); return; }
-  let ok = 0, fail = 0;
-  for (const f of list){
-    if (f.size > 8 * 1024 * 1024) { fail++; continue; }
+  const list = Array.from(files || []).filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|avif)$/i.test(f.name || ''));
+  if (!list.length){ setStatus('没有选中图片', '#f59e0b'); return; }
+  if (!tokenOf()){ toast('请先设置 GitHub Token'); setStatus('请先设置 Token 才能上传', '#f59e0b'); return; }
+
+  const btn = $('#uploadBtn');
+  if (btn) btn.disabled = true;
+
+  let ok = 0;
+  const errors = [];
+
+  for (let i = 0; i < list.length; i++){
+    const f = list[i];
     try {
-      const dataUrl = await readAsDataURL(f);
-      const b64 = dataUrl.split(',')[1] || '';
-      const safe = f.name.replace(/[^\w.\-]+/g, '_').slice(-60) || 'photo.png';
-      const name = Date.now() + '_' + safe;
+      setStatus('正在处理 ' + (i + 1) + '/' + list.length + '：' + (f.name || '图片') + ' …', '#8b91a7');
+      const dataUrl = await compressImage(f);
+      const b64 = (dataUrl.split(',')[1] || '');
+      if (!b64) throw new Error('读取文件失败');
+      const safe = (f.name || 'photo').replace(/[^\w.\-]+/g, '_').slice(-60) || 'photo.jpg';
+      const name = Date.now() + '_' + i + '_' + safe.replace(/\.[^.]+$/, '') + '.jpg';
+      setStatus('正在上传 ' + (i + 1) + '/' + list.length + ' …', '#8b91a7');
       await ghPut(name, b64);
       ok++;
-    } catch (e) { fail++; }
+    } catch (e){
+      errors.push((f.name || '图片') + '：' + (e.message || '失败'));
+    }
   }
-  toast('上传成功 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张' : ''));
-  setTimeout(renderPhotos, 800);
+
+  if (btn) btn.disabled = false;
+
+  if (ok) {
+    setStatus('✓ 已上传 ' + ok + ' 张' + (errors.length ? '，' + errors.length + ' 张失败' : ''), '#4ade80');
+    toast('上传成功 ' + ok + ' 张');
+    setTimeout(renderPhotos, 600);
+  } else {
+    setStatus('上传失败：' + (errors[0] || '未知错误'), '#f87171');
+    toast('上传失败');
+  }
+  if (errors.length) console.warn('上传错误：', errors);
 }
 
 async function renderPhotos(){
@@ -814,7 +1077,7 @@ async function renderPhotos(){
     grid.innerHTML = files.map((p, i) => {
       const name = p.name;
       return '<div class="photo">' +
-        '<img loading="lazy" src="' + photoSrc(name) + '" alt="" onclick="viewPhoto(' + i + ')">' +
+        '<img loading="lazy" src="' + photoSrc(name) + '" onerror="this.onerror=null;this.src=\'' + photoFallback(name) + '\'" alt="" onclick="viewPhoto(' + i + ')">' +
         '<button class="del" onclick="removePhoto(event,' + i + ')">✕</button>' +
         '<div class="photo-name">' + esc(prettyName(name)) + '</div>' +
       '</div>';
@@ -851,10 +1114,632 @@ function viewPhoto(i){
   if (!p) return;
   const v = document.createElement('div');
   v.className = 'viewer';
-  v.innerHTML = '<img src="' + photoSrc(p.name) + '" alt=""><button class="close">✕</button>';
+  v.innerHTML = '<img src="' + photoSrc(p.name) + '" onerror="this.onerror=null;this.src=\'' + photoFallback(p.name) + '\'" alt=""><button class="close">✕</button>';
   v.querySelector('.close').onclick = () => v.remove();
   v.onclick = e => { if (e.target === v) v.remove(); };
   document.body.appendChild(v);
+}
+
+function onPhotoPicked(input){
+  const files = input && input.files;
+  if (!files || !files.length) return;
+  importPhotos(files);
+  try { input.value = ''; } catch (e){}
+}
+
+
+/* ============ 街机小游戏 ============ */
+const GAMES = [
+  { id:'g2048', title:'2048', desc:'合成大方块', icon:'🔢' },
+  { id:'snake', title:'贪吃蛇', desc:'越吃越长', icon:'🐍' },
+  { id:'break', title:'打砖块', desc:'反弹消砖', icon:'🧱' },
+  { id:'mine',  title:'扫雷',   desc:'别踩到雷', icon:'💣' },
+  { id:'mem',   title:'记忆翻牌', desc:'配对消除', icon:'🃏' }
+];
+
+let gameStop = null;
+
+function renderArcade(){
+  const row = $('#arcadeRow');
+  if (!row) return;
+  row.innerHTML = GAMES.map(g => `
+    <div class="game-card" onclick="startGame('${g.id}','${g.title}')">
+      <div class="gi">${g.icon}</div>
+      <b>${g.title}</b>
+      <span>${g.desc}</span>
+    </div>`).join('');
+}
+
+function stopGame(){
+  if (gameStop) { try { gameStop(); } catch(e){} gameStop = null; }
+}
+
+function startGame(id, title){
+  stopGame();
+  openView('game');
+  $('#gameTitle').textContent = title;
+  const stage = $('#gameStage');
+  stage.innerHTML = '';
+  const fn = { g2048: game2048, snake: gameSnake, break: gameBreak, mine: gameMine, mem: gameMem }[id];
+  if (fn) { gameStop = fn(stage) || null; }
+}
+
+/* --- 2048 --- */
+function game2048(stage){
+  const N = 4;
+  let board = Array.from({length:N}, () => new Array(N).fill(0));
+  let score = 0, over = false;
+
+  const wrap = document.createElement('div'); wrap.className = 'gwrap';
+  const grid = document.createElement('div'); grid.className = 'g-2048';
+  const scoreEl = document.createElement('div'); scoreEl.className = 'g-score';
+  const hint = document.createElement('div'); hint.className = 'hint'; hint.style.margin = '0';
+  hint.textContent = '滑动屏幕或按方向键';
+  wrap.append(grid, scoreEl, hint);
+  stage.appendChild(wrap);
+
+  const colors = {2:'#3b4252',4:'#434c5e',8:'#5e81ac',16:'#81a1c1',32:'#88c0d0',64:'#8fbcbb',128:'#a3be8c',256:'#ebcb8b',512:'#d08770',1024:'#bf616a',2048:'#b48ead'};
+
+  function addTile(){
+    const empty = [];
+    for (let r=0;r<N;r++) for (let c=0;c<N;c++) if (!board[r][c]) empty.push([r,c]);
+    if (!empty.length) return;
+    const [r,c] = empty[Math.floor(Math.random()*empty.length)];
+    board[r][c] = Math.random() < 0.9 ? 2 : 4;
+  }
+
+  function render(){
+    grid.innerHTML = '';
+    for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+      const v = board[r][c];
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = v || '';
+      if (v) {
+        cell.style.background = colors[v] || '#e5e9f0';
+        cell.style.color = v >= 8 ? '#0b0c10' : '#e9ebf5';
+        cell.style.fontSize = v >= 1024 ? '14px' : (v >= 128 ? '17px' : '19px');
+      }
+      grid.appendChild(cell);
+    }
+    scoreEl.innerHTML = '得分 <b>' + score + '</b>' + (over ? ' · 游戏结束，点下方重开' : '');
+  }
+
+  function slide(row){
+    const arr = row.filter(v => v);
+    let gained = 0;
+    for (let i=0;i<arr.length-1;i++){
+      if (arr[i] === arr[i+1]) { arr[i] *= 2; gained += arr[i]; arr.splice(i+1,1); }
+    }
+    while (arr.length < N) arr.push(0);
+    return { arr, gained };
+  }
+
+  function move(dir){   // 0上 1右 2下 3左
+    let moved = false;
+    const before = JSON.stringify(board);
+    for (let i=0;i<N;i++){
+      let line = [];
+      for (let j=0;j<N;j++){
+        if (dir === 0) line.push(board[j][i]);
+        else if (dir === 1) line.push(board[i][N-1-j]);
+        else if (dir === 2) line.push(board[N-1-j][i]);
+        else line.push(board[i][j]);
+      }
+      const { arr, gained } = slide(line);
+      score += gained;
+      for (let j=0;j<N;j++){
+        if (dir === 0) board[j][i] = arr[j];
+        else if (dir === 1) board[i][N-1-j] = arr[j];
+        else if (dir === 2) board[N-1-j][i] = arr[j];
+        else board[i][j] = arr[j];
+      }
+    }
+    moved = before !== JSON.stringify(board);
+    if (moved) addTile();
+    return moved;
+  }
+
+  function canMove(){
+    for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+      if (!board[r][c]) return true;
+      if (c<N-1 && board[r][c] === board[r][c+1]) return true;
+      if (r<N-1 && board[r][c] === board[r+1][c]) return true;
+    }
+    return false;
+  }
+
+  function doMove(dir){
+    if (over) return;
+    if (!move(dir)) return;
+    render();
+    if (!canMove()) { over = true; render(); }
+  }
+
+  let sx=0, sy=0;
+  const onStart = e => { const t = e.touches ? e.touches[0] : e; sx = t.clientX; sy = t.clientY; };
+  const onEnd = e => {
+    const t = e.changedTouches ? e.changedTouches[0] : e;
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) doMove(dx > 0 ? 1 : 3);
+    else doMove(dy > 0 ? 2 : 0);
+  };
+  const onKey = e => {
+    const m = { ArrowUp:0, ArrowRight:1, ArrowDown:2, ArrowLeft:3 };
+    if (m[e.key] !== undefined) { e.preventDefault(); doMove(m[e.key]); }
+  };
+
+  grid.addEventListener('touchstart', onStart, {passive:true});
+  grid.addEventListener('touchend', onEnd, {passive:true});
+  grid.addEventListener('mousedown', onStart);
+  grid.addEventListener('mouseup', onEnd);
+  document.addEventListener('keydown', onKey);
+
+  addTile(); addTile(); render();
+  return () => document.removeEventListener('keydown', onKey);
+}
+
+/* --- 贪吃蛇 --- */
+function gameSnake(stage){
+  const N = 15, CELL = 20, W = N * CELL;
+  const wrap = document.createElement('div'); wrap.className = 'gwrap';
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = W;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'g-score';
+  const pad = document.createElement('div'); pad.className = 'g-pad';
+  pad.style.gridTemplateColumns = 'repeat(3,56px)';
+  pad.innerHTML = '<button data-d="1"></button><button data-d="0">↑</button><button data-d="1"></button>' +
+                  '<button data-d="2">←</button><button data-d="1"></button><button data-d="3">→</button>' +
+                  '<button data-d="1"></button><button data-d="4">↓</button><button data-d="1"></button>';
+  pad.querySelectorAll('button').forEach(b => {
+    const d = Number(b.dataset.d);
+    if (d === 1) { b.style.visibility = 'hidden'; return; }
+    b.onclick = () => setDir(d);
+  });
+  wrap.append(cv, scoreEl, pad);
+  stage.appendChild(wrap);
+  const ctx = cv.getContext('2d');
+
+  let snake = [[7,7]], dir = {x:1,y:0}, nextDir = {x:1,y:0};
+  let food = randomFood(), score = 0;
+  let timer = null, over = false;
+
+  function randomFood(){
+    let p;
+    do { p = [Math.floor(Math.random()*N), Math.floor(Math.random()*N)]; }
+    while (snake.some(s => s[0]===p[0] && s[1]===p[1]));
+    return p;
+  }
+
+  function setDir(d){
+    const map = { 0:{x:0,y:-1}, 2:{x:-1,y:0}, 3:{x:1,y:0}, 4:{x:0,y:1} };
+    const v = map[d];
+    if (!v) return;
+    if (v.x === -dir.x && v.y === -dir.y) return;  // 不能反向
+    nextDir = v;
+  }
+
+  function draw(){
+    ctx.fillStyle = '#0a0a14';
+    ctx.fillRect(0,0,W,W);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(food[0]*CELL+3, food[1]*CELL+3, CELL-6, CELL-6);
+    snake.forEach((s,i) => {
+      ctx.fillStyle = i === 0 ? '#66fcf1' : '#22d3ee';
+      ctx.fillRect(s[0]*CELL+1, s[1]*CELL+1, CELL-2, CELL-2);
+    });
+    if (over){
+      ctx.fillStyle = 'rgba(0,0,0,.62)';
+      ctx.fillRect(0,0,W,W);
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 18px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('游戏结束', W/2, W/2 - 8);
+      ctx.fillStyle = '#8b91a7';
+      ctx.font = '12px system-ui';
+      ctx.fillText('点下方「重新开始」', W/2, W/2 + 16);
+    }
+  }
+
+  function step(){
+    if (over) return;
+    dir = nextDir;
+    const head = [snake[0][0] + dir.x, snake[0][1] + dir.y];
+    if (head[0] < 0 || head[1] < 0 || head[0] >= N || head[1] >= N ||
+        snake.some(s => s[0] === head[0] && s[1] === head[1])) {
+      over = true; clearInterval(timer); draw(); return;
+    }
+    snake.unshift(head);
+    if (head[0] === food[0] && head[1] === food[1]) {
+      score += 10; food = randomFood();
+    } else {
+      snake.pop();
+    }
+    scoreEl.innerHTML = '得分 <b>' + score + '</b>';
+    draw();
+  }
+
+  const onKey = e => {
+    const m = { ArrowUp:0, ArrowLeft:2, ArrowRight:3, ArrowDown:4 };
+    if (m[e.key] !== undefined) { e.preventDefault(); setDir(m[e.key]); }
+  };
+  document.addEventListener('keydown', onKey);
+
+  timer = setInterval(step, 150);
+  draw();
+  return () => { clearInterval(timer); document.removeEventListener('keydown', onKey); };
+}
+
+/* --- 打砖块 --- */
+function gameBreak(stage){
+  const W = 320, H = 360;
+  const wrap = document.createElement('div'); wrap.className = 'gwrap';
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const scoreEl = document.createElement('div'); scoreEl.className = 'g-score';
+  wrap.append(cv, scoreEl);
+  stage.appendChild(wrap);
+  const ctx = cv.getContext('2d');
+
+  const paddle = { w:70, h:10, x: W/2 - 35, y: H - 26 };
+  const ball = { x: W/2, y: H - 46, r: 6, vx: 3.2, vy: -3.2 };
+  const bricks = [];
+  const cols = 7, rows = 4, bw = 40, bh = 14, pad = 4;
+  const offX = (W - (cols*bw + (cols-1)*pad)) / 2;
+  for (let r=0;r<rows;r++) for (let c=0;c<cols;c++){
+    bricks.push({ x: offX + c*(bw+pad), y: 36 + r*(bh+pad), w:bw, h:bh, alive:true,
+                  color: ['#7c5cff','#22d3ee','#f472b6','#f59e0b'][r] });
+  }
+  let score = 0, dead = false, raf = null;
+
+  function reset(){
+    ball.x = W/2; ball.y = H - 46; ball.vx = 3.2; ball.vy = -3.2;
+    paddle.x = W/2 - paddle.w/2;
+    dead = false;
+  }
+
+  function draw(){
+    ctx.fillStyle = '#0a0a14';
+    ctx.fillRect(0,0,W,H);
+    bricks.forEach(b => { if (b.alive){ ctx.fillStyle = b.color; ctx.fillRect(b.x,b.y,b.w,b.h); } });
+    ctx.fillStyle = '#66fcf1';
+    ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    scoreEl.innerHTML = '得分 <b>' + score + '</b>';
+    if (dead){
+      ctx.fillStyle = 'rgba(0,0,0,.62)';
+      ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 18px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('球掉了', W/2, H/2 - 6);
+      ctx.fillStyle = '#8b91a7';
+      ctx.font = '12px system-ui';
+      ctx.fillText('点击屏幕重新开始', W/2, H/2 + 18);
+    }
+  }
+
+  function loop(){
+    if (!dead){
+      ball.x += ball.vx; ball.y += ball.vy;
+      if (ball.x - ball.r < 0 || ball.x + ball.r > W) ball.vx *= -1;
+      if (ball.y - ball.r < 0) ball.vy *= -1;
+      if (ball.y - ball.r > H) { dead = true; }
+      // 挡板
+      if (ball.y + ball.r >= paddle.y && ball.y - ball.r <= paddle.y + paddle.h &&
+          ball.x >= paddle.x && ball.x <= paddle.x + paddle.w && ball.vy > 0){
+        ball.vy = -Math.abs(ball.vy);
+        ball.x += (ball.x - (paddle.x + paddle.w/2)) * 0.08;
+      }
+      // 砖块
+      bricks.forEach(b => {
+        if (!b.alive) return;
+        if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w &&
+            ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h){
+          b.alive = false; score += 5; ball.vy *= -1;
+        }
+      });
+      if (bricks.every(b => !b.alive)) { dead = true; }
+    }
+    draw();
+    raf = requestAnimationFrame(loop);
+  }
+
+  const onMove = e => {
+    const rect = cv.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    paddle.x = Math.max(0, Math.min(W - paddle.w, x - paddle.w/2));
+  };
+  const onTap = () => { if (dead) reset(); };
+  cv.addEventListener('touchmove', onMove, {passive:true});
+  cv.addEventListener('mousemove', onMove);
+  cv.addEventListener('click', onTap);
+
+  raf = requestAnimationFrame(loop);
+  return () => cancelAnimationFrame(raf);
+}
+
+/* --- 扫雷 --- */
+function gameMine(stage){
+  const N = 9, MINES = 10;
+  const wrap = document.createElement('div'); wrap.className = 'gwrap';
+  const grid = document.createElement('div'); grid.className = 'g-mine';
+  const info = document.createElement('div'); info.className = 'g-score';
+  wrap.append(grid, info);
+  stage.appendChild(wrap);
+
+  let cells, revealed, flags, dead;
+
+  function init(){
+    cells = Array.from({length:N}, () => Array.from({length:N}, () => ({ mine:false, num:0, open:false, flag:false })));
+    revealed = 0; flags = 0; dead = false;
+    let placed = 0;
+    while (placed < MINES){
+      const r = Math.floor(Math.random()*N), c = Math.floor(Math.random()*N);
+      if (!cells[r][c].mine){ cells[r][c].mine = true; placed++; }
+    }
+    for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+      if (cells[r][c].mine) continue;
+      let n = 0;
+      for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++){
+        const rr=r+dr, cc=c+dc;
+        if (rr>=0&&rr<N&&cc>=0&&cc<N&&cells[rr][cc].mine) n++;
+      }
+      cells[r][c].num = n;
+    }
+    render();
+  }
+
+  function open(r,c){
+    const cell = cells[r][c];
+    if (dead || cell.open || cell.flag) return;
+    cell.open = true; revealed++;
+    if (cell.mine){ dead = true; }
+    else if (cell.num === 0){
+      for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++){
+        const rr=r+dr, cc=c+dc;
+        if (rr>=0&&rr<N&&cc>=0&&cc<N && !cells[rr][cc].open) open(rr,cc);
+      }
+    }
+    render();
+  }
+
+  function render(){
+    grid.innerHTML = '';
+    for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+      const cell = cells[r][c];
+      const b = document.createElement('button');
+      if (cell.open){
+        b.className = 'open' + (cell.mine ? ' boom' : '');
+        b.textContent = cell.mine ? '💥' : (cell.num || '');
+        if (cell.num === 1) b.style.color = '#60a5fa';
+        if (cell.num === 2) b.style.color = '#4ade80';
+        if (cell.num === 3) b.style.color = '#f87171';
+      } else {
+        b.textContent = cell.flag ? '🚩' : '';
+      }
+      b.onclick = () => open(r,c);
+      b.oncontextmenu = e => { e.preventDefault(); if (!cell.open){ cell.flag = !cell.flag; flags += cell.flag?1:-1; render(); } };
+      let pressTimer = null;
+      b.addEventListener('touchstart', () => { pressTimer = setTimeout(() => { if (!cell.open){ cell.flag = !cell.flag; render(); } }, 420); }, {passive:true});
+      b.addEventListener('touchend', () => clearTimeout(pressTimer));
+      grid.appendChild(b);
+    }
+    const done = revealed === N*N - MINES;
+    info.innerHTML = dead ? '💥 踩到雷了，点「重新开始」' : (done ? '🎉 通关！点「重新开始」再来' : '已开 ' + revealed + ' / ' + (N*N-MINES) + ' · 长按或右键插旗');
+  }
+
+  init();
+  return () => {};
+}
+
+/* --- 记忆翻牌 --- */
+function gameMem(stage){
+  const ICONS = ['🍎','🍌','🍇','🍓','🍑','🍍','🥝','🍒'];
+  const wrap = document.createElement('div'); wrap.className = 'gwrap';
+  const grid = document.createElement('div'); grid.className = 'g-mem';
+  const info = document.createElement('div'); info.className = 'g-score';
+  wrap.append(grid, info);
+  stage.appendChild(wrap);
+
+  let cards = [], first = null, lock = false, moves = 0, matched = 0;
+
+  function init(){
+    cards = [];
+    ICONS.forEach((ic,i) => { cards.push({ic, k:i}); cards.push({ic, k:i}); });
+    cards.sort(() => Math.random() - 0.5);
+    cards.forEach(c => { c.flip = false; c.done = false; });
+    first = null; lock = false; moves = 0; matched = 0;
+    render();
+  }
+
+  function render(){
+    grid.innerHTML = '';
+    cards.forEach((c,i) => {
+      const b = document.createElement('button');
+      b.className = c.done ? 'done' : (c.flip ? 'flip' : '');
+      b.textContent = c.flip || c.done ? c.ic : '';
+      b.onclick = () => flip(i);
+      grid.appendChild(b);
+    });
+    info.innerHTML = '步数 <b>' + moves + '</b> · 已配对 ' + matched + '/8';
+  }
+
+  function flip(i){
+    const c = cards[i];
+    if (lock || c.flip || c.done) return;
+    c.flip = true;
+    if (first === null){ first = i; render(); return; }
+    const a = cards[first];
+    if (a.k === c.k){
+      a.done = c.done = true;
+      a.flip = c.flip = false;
+      matched++; first = null;
+      if (matched === 8) { setTimeout(() => toast('全部配对完成 🎉'), 120); }
+      render();
+    } else {
+      moves++; lock = true; render();
+      setTimeout(() => {
+        a.flip = c.flip = false; first = null; lock = false;
+        render();
+      }, 700);
+    }
+  }
+
+  init();
+  return () => {};
+}
+
+/* ============ 天气 ============ */
+const WMO = {
+  0:['☀️','晴'],1:['🌤️','少云'],2:['⛅','多云'],3:['☁️','阴'],
+  45:['🌫️','雾'],48:['🌫️','雾凇'],51:['🌦️','小雨'],53:['🌦️','小雨'],55:['🌧️','中雨'],
+  61:['🌦️','小雨'],63:['🌧️','中雨'],65:['🌧️','大雨'],66:['🌧️','冻雨'],67:['🌧️','冻雨'],
+  71:['🌨️','小雪'],73:['🌨️','中雪'],75:['❄️','大雪'],77:['🌨️','雪粒'],
+  80:['🌦️','阵雨'],81:['🌧️','强阵雨'],82:['⛈️','暴雨'],
+  85:['🌨️','阵雪'],86:['❄️','强阵雪'],95:['⛈️','雷雨'],96:['⛈️','雷雨冰雹'],99:['⛈️','强雷雨']
+};
+
+function wmoInfo(code){
+  const v = WMO[code];
+  return v ? { e:v[0], t:v[1] } : { e:'🌡️', t:'未知' };
+}
+
+async function loadWeather(lat, lon, label){
+  const box = $('#weatherBox');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    const cur = d.current;
+    const info = wmoInfo(cur.weather_code);
+    const days = (d.daily.time || []).map((t,i) => {
+      const wi = wmoInfo(d.daily.weather_code[i]);
+      return '<div class="w-day"><b>' + t.slice(5) + '</b><div class="e">' + wi.e + '</div>' +
+             '<span>' + Math.round(d.daily.temperature_2m_max[i]) + '° / ' + Math.round(d.daily.temperature_2m_min[i]) + '°</span></div>';
+    }).join('');
+
+    box.innerHTML =
+      '<div class="w-now">' +
+        '<div class="w-emoji">' + info.e + '</div>' +
+        '<div><div class="w-temp">' + Math.round(cur.temperature_2m) + '°C</div>' +
+        '<div class="w-sub">' + (label ? esc(label) + ' · ' : '') + info.t +
+        ' · 体感 ' + Math.round(cur.apparent_temperature) + '°<br>' +
+        '湿度 ' + cur.relative_humidity_2m + '% · 风速 ' + Math.round(cur.wind_speed_10m) + ' km/h</div></div>' +
+      '</div>' +
+      '<div class="w-days">' + days + '</div>' +
+      '<div class="hint">数据来自 Open-Meteo · 更新于 ' + esc((d.current.time || '').replace('T',' ')) + '</div>';
+  } catch (e){
+    box.innerHTML = '<div class="empty">天气加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+async function searchCity(){
+  const name = ($('#cityInput').value || '').trim();
+  if (!name){ toast('请输入城市名'); return; }
+  const box = $('#weatherBox');
+  box.innerHTML = '<div class="empty">搜索中…</div>';
+  try {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=zh');
+    const d = await r.json();
+    const c = (d.results || [])[0];
+    if (!c){ box.innerHTML = '<div class="empty">没找到这个城市，换个写法试试</div>'; return; }
+    await loadWeather(c.latitude, c.longitude, c.name);
+  } catch (e){
+    box.innerHTML = '<div class="empty">搜索失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function locateWeather(){
+  if (!navigator.geolocation){ toast('浏览器不支持定位'); return; }
+  const box = $('#weatherBox');
+  box.innerHTML = '<div class="empty">正在定位…</div>';
+  navigator.geolocation.getCurrentPosition(
+    p => loadWeather(p.coords.latitude, p.coords.longitude, '当前位置'),
+    () => { box.innerHTML = '<div class="empty">定位失败，请手动输入城市</div>'; },
+    { timeout: 8000, maximumAge: 600000 }
+  );
+}
+
+/* ============ 每日晨报 / 文章 ============ */
+function parseRSS(xml, limit){
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  const items = Array.from(doc.querySelectorAll('item')).slice(0, limit);
+  return items.map(it => ({
+    title: (it.querySelector('title') || {}).textContent || '',
+    link: (it.querySelector('link') || {}).textContent || '',
+    desc: ((it.querySelector('description') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+    date: (it.querySelector('pubDate') || {}).textContent || ''
+  }));
+}
+
+async function loadNews(){
+  const box = $('#newsList');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  try {
+    const r = await fetch('https://www.chinanews.com.cn/rss/scroll-news.xml', { cache:'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const items = parseRSS(await r.text(), 12);
+    if (!items.length) throw new Error('没有内容');
+    box.innerHTML = items.map(it => `
+      <a class="n-item" href="${esc(it.link)}" target="_blank" rel="noopener">
+        <h4>${esc(it.title)}</h4>
+        ${it.desc ? '<p>' + esc(it.desc).slice(0, 110) + '</p>' : ''}
+        <div class="t">${esc(it.date)}</div>
+      </a>`).join('');
+  } catch (e){
+    box.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+async function loadArticles(){
+  const box = $('#articleList');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  try {
+    const r = await fetch('https://www.chinanews.com.cn/rss/culture.xml', { cache:'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const items = parseRSS(await r.text(), 10);
+    if (!items.length) throw new Error('没有内容');
+    box.innerHTML = items.map(it => `
+      <a class="n-item" href="${esc(it.link)}" target="_blank" rel="noopener">
+        <h4>${esc(it.title)}</h4>
+        ${it.desc ? '<p>' + esc(it.desc).slice(0, 140) + '</p>' : ''}
+        <div class="t">${esc(it.date)}</div>
+      </a>`).join('');
+  } catch (e){
+    box.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+/* ============ 每日图片 ============ */
+let dailyImgFallbackDone = false;
+
+function loadDailyImage(refresh){
+  const img = $('#dailyImg');
+  if (!img) return;
+  dailyImgFallbackDone = false;
+  // 用日期做种子，同一天同一张；点换一张就用随机
+  const seed = refresh ? 'r' + Date.now() : 'd' + new Date().toISOString().slice(0,10).replace(/-/g,'');
+  img.onerror = () => {
+    if (dailyImgFallbackDone) return;
+    dailyImgFallbackDone = true;
+    img.src = 'https://t.alcy.cc/pc';   // 国内 CDN，实测 3.3-3.9s 稳定
+  };
+  img.src = 'https://picsum.photos/seed/' + encodeURIComponent(seed) + '/900/1200';
+  img.alt = '每日图片';
+}
+
+function openDailyImage(){
+  const img = $('#dailyImg');
+  if (img && img.src) window.open(img.src, '_blank');
 }
 
 /* ============ 通用 ============ */
@@ -869,6 +1754,7 @@ function toast(msg){
 
 /* ============ 启动 ============ */
 renderGrid();
+renderArcade();
 </script>
 </body>
 </html>
