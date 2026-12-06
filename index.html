@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>趣味工具箱 — 离线版</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #0b0c10; color: #c5c6c7; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+header { padding: 16px 20px; border-bottom: 1px solid #1f2833; background: #121417; }
+h1 { margin: 0; font-size: 1.1rem; letter-spacing: 2px; text-transform: uppercase; color: #66fcf1; }
+.grid { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 16px 20px; }
+@media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
+.card { background: #1f2833; border: 1px solid #45a29e; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { margin: 0 0 8px 0; font-size: 1rem; color: #45a29e; }
+button { background: #45a29e; color: #0b0c10; border: none; border-radius: 8px; padding: 10px 14px; font-size: 1rem; font-weight: 700; cursor: pointer; align-self: flex-start; width: fit-content; }
+button:active { background: #337a75; }
+.output { font-size: 1.05rem; line-height: 1.5; min-height: 3.2rem; text-align: center; background: #0b0c10; border: 1px dashed #45a29e; border-radius: 8px; padding: 12px; color: #66fcf1; word-wrap: break-word; }
+canvas { width: 100%; height: 200px; background: #000; border-radius: 8px; display: block; }
+.foot { padding: 16px 20px; font-size: 0.8rem; color: #666; border-top: 1px solid #1f2833; text-align: center; }
+.tag { display: inline-block; font-size: 0.7rem; background: #121417; color: #66fcf1; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header><h1>趣味工具箱 · 离线版</h1></header>
+
+<div class="grid">
+  <div class="card">
+    <div class="tag">运势</div>
+    <h2>今日运势</h2>
+    <div id="fortune-out" class="output">点下方按钮抽签</div>
+    <button onclick="drawFortune()">抽一条运势</button>
+  </div>
+
+  <div class="card">
+    <div class="tag">矩阵雨</div>
+    <h2>终端矩阵雨</h2>
+    <canvas id="matrix"></canvas>
+    <div style="display:flex; gap:8px;">
+      <button onclick="startMatrix()">开始</button>
+      <button onclick="stopMatrix()" style="background:#666;">停止</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tag">随机</div>
+    <h2>骰子 / 硬币</h2>
+    <div id="dice-out" class="output">🎲 投掷看看</div>
+    <div style="display:flex; gap:8px;">
+      <button onclick="rollDice()">骰子</button>
+      <button onclick="flipCoin()">硬币</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tag">决定</div>
+    <h2>选择困难症</h2>
+    <input id="choice-input" placeholder="用逗号分隔选项，如：吃饭,睡觉,打豆豆" style="width:100%;padding:8px;border-radius:6px;border:1px solid #45a29e;background:#0b0c10;color:#c5c6c7;">
+    <div id="choice-out" class="output" style="min-height:2.4rem;"></div>
+    <button onclick="pickChoice()">帮我选一个</button>
+  </div>
+</div>
+
+<div class="foot">单文件离线版 · 所有内容内嵌，无需服务器，无需网络 · 保存在 /sdcard/Download/DSH-Go/out/fun-standalone/index.html</div>
+
+<script>
+const fortunes = [
+  "今天适合拆快递，不适合拆感情。",
+  "有人会在你不经意时提起三年前的一件事。",
+  "手机电量剩 30% 以下时，不要做重大决定。",
+  "下一条通知里，藏着一个小惊喜。",
+  "今晚失眠的人，明早会想通一件事。",
+  "不要相信自称『昨天就告诉过你』的人。",
+  "街角那家新开的店，今天半价。",
+  "把耳机线缠好，明天不用找。",
+  "今天适合说『我爱你』，不适合说『我们分手』。",
+  "你下一次刷到的短视频，会恰好说中你的心事。"
+];
+
+function drawFortune() {
+  const f = fortunes[Math.floor(Math.random() * fortunes.length)];
+  const el = document.getElementById('fortune-out');
+  el.style.opacity = 0;
+  setTimeout(() => { el.textContent = f; el.style.opacity = 1; }, 180);
+}
+
+function rollDice() {
+  const n = Math.floor(Math.random() * 6) + 1;
+  const dots = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+  document.getElementById('dice-out').textContent = `骰子：${dots[n-1]} （${n}点）`;
+}
+
+function flipCoin() {
+  const r = Math.random() < 0.5 ? "🪙 正面" : "🪙 反面";
+  document.getElementById('dice-out').textContent = r;
+}
+
+function pickChoice() {
+  const raw = document.getElementById('choice-input').value;
+  const opts = raw.split(',').map(s => s.trim()).filter(s => s);
+  if (opts.length < 2) {
+    document.getElementById('choice-out').textContent = "请输入至少两个选项，用逗号分隔。";
+    return;
+  }
+  const pick = opts[Math.floor(Math.random() * opts.length)];
+  document.getElementById('choice-out').textContent = `建议选：${pick}`;
+}
+
+/* 矩阵雨 */
+let matrixRaf = null;
+function startMatrix() {
+  const c = document.getElementById('matrix');
+  const ctx = c.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = c.getBoundingClientRect();
+  c.width = rect.width * dpr;
+  c.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const w = rect.width, h = rect.height;
+  const font = 14;
+  const cols = Math.ceil(w / font);
+  const drops = Array(cols).fill(1);
+  const chars = "01アイウエオカキクケコサシスセソタチツテトABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*";
+
+  function draw() {
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#0f0';
+    ctx.font = font + 'px monospace';
+    for (let i = 0; i < cols; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * font, drops[i] * font);
+      if (drops[i] * font > h && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+    matrixRaf = requestAnimationFrame(draw);
+  }
+  if (matrixRaf) cancelAnimationFrame(matrixRaf);
+  draw();
+}
+
+function stopMatrix() {
+  if (matrixRaf) cancelAnimationFrame(matrixRaf);
+  matrixRaf = null;
+}
+
+// 首次启动矩阵雨
+startMatrix();
+
+window.addEventListener('resize', () => { if (matrixRaf) { cancelAnimationFrame(matrixRaf); startMatrix(); } });
+</script>
+</body>
+</html>
