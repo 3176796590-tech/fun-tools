@@ -2,152 +2,775 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>趣味工具箱 — 离线版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070f">
+<title>沙总专用工具箱</title>
 <style>
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: #0b0c10; color: #c5c6c7; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
-header { padding: 16px 20px; border-bottom: 1px solid #1f2833; background: #121417; }
-h1 { margin: 0; font-size: 1.1rem; letter-spacing: 2px; text-transform: uppercase; color: #66fcf1; }
-.grid { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 16px 20px; }
-@media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
-.card { background: #1f2833; border: 1px solid #45a29e; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.card h2 { margin: 0 0 8px 0; font-size: 1rem; color: #45a29e; }
-button { background: #45a29e; color: #0b0c10; border: none; border-radius: 8px; padding: 10px 14px; font-size: 1rem; font-weight: 700; cursor: pointer; align-self: flex-start; width: fit-content; }
-button:active { background: #337a75; }
-.output { font-size: 1.05rem; line-height: 1.5; min-height: 3.2rem; text-align: center; background: #0b0c10; border: 1px dashed #45a29e; border-radius: 8px; padding: 12px; color: #66fcf1; word-wrap: break-word; }
-canvas { width: 100%; height: 200px; background: #000; border-radius: 8px; display: block; }
-.foot { padding: 16px 20px; font-size: 0.8rem; color: #666; border-top: 1px solid #1f2833; text-align: center; }
-.tag { display: inline-block; font-size: 0.7rem; background: #121417; color: #66fcf1; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px; }
+:root{
+  --bg:#07070f; --panel:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+  --txt:#e9ebf5; --muted:#8b91a7;
+  --violet:#7c5cff; --cyan:#22d3ee; --pink:#f472b6; --amber:#f59e0b; --green:#22c55e; --red:#ef4444;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh; color:var(--txt);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:
+    radial-gradient(900px 620px at 8% -8%, rgba(124,92,255,.20), transparent 62%),
+    radial-gradient(820px 540px at 102% 2%, rgba(34,211,238,.15), transparent 58%),
+    radial-gradient(760px 620px at 50% 118%, rgba(244,114,182,.10), transparent 62%),
+    var(--bg);
+  background-attachment:fixed;
+}
+button{font-family:inherit}
+.hidden{display:none!important}
+.topbar{
+  position:sticky; top:0; z-index:30;
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:14px 16px;
+  background:rgba(10,10,20,.72); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex; align-items:center; gap:10px; flex:1; min-width:150px}
+.logo{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--violet),var(--cyan));
+  font-weight:900;font-size:19px;color:#fff;
+  box-shadow:0 6px 20px rgba(124,92,255,.45);
+}
+.brand-name{font-weight:800;font-size:15px;letter-spacing:.5px}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.search{
+  display:flex;align-items:center;gap:8px;flex:1;min-width:180px;max-width:420px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;
+  padding:9px 14px;
+}
+.search:focus-within{border-color:rgba(124,92,255,.7)}
+.search input{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:14px}
+.search input::placeholder{color:var(--muted)}
+.tabs{display:flex;gap:8px;padding:12px 16px 4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  padding:7px 15px;border-radius:999px;border:1px solid var(--line);cursor:pointer;
+  background:rgba(255,255,255,.03);color:var(--muted);font-size:13px;white-space:nowrap;
+}
+.tab.active{
+  color:#fff;border-color:transparent;
+  background:linear-gradient(135deg,var(--violet),#4f46e5);
+  box-shadow:0 6px 18px rgba(124,92,255,.4);
+}
+.grid{
+  display:grid;gap:14px;padding:16px;
+  grid-template-columns:repeat(2,1fr);max-width:980px;margin:0 auto;
+}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.feature-card{
+  position:relative;text-align:left;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;gap:8px;
+  padding:16px;border-radius:var(--r);
+  background:var(--panel);border:1px solid var(--line);
+  color:var(--txt);transition:transform .18s,border-color .18s,box-shadow .18s;
+  animation:pop .35s ease both;
+}
+.feature-card:active{transform:scale(.975)}
+@media(hover:hover){
+  .feature-card:hover{transform:translateY(-3px);border-color:rgba(124,92,255,.5);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fc-icon{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:21px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.fc-title{font-size:15px;font-weight:700;margin-top:2px}
+.fc-desc{font-size:12px;color:var(--muted);line-height:1.45}
+.fc-badge{
+  position:absolute;top:12px;right:12px;font-size:9px;font-weight:800;letter-spacing:.6px;
+  padding:3px 7px;border-radius:6px;color:#0b0b14;
+  background:linear-gradient(135deg,#fbbf24,#f59e0b);
+}
+.feature-card.dev{opacity:.72}
+.fc-arrow{margin-top:auto;font-size:13px;color:var(--muted);align-self:flex-end}
+.view{display:none;padding:18px 16px 90px;max-width:820px;margin:0 auto;animation:slideIn .28s ease both}
+.view.active{display:block}
+@keyframes slideIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+.view-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.back{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--txt);font-size:17px;
+}
+.back:active{transform:scale(.94)}
+.view-head h2{margin:0;font-size:19px;font-weight:800;letter-spacing:.4px}
+.chip{
+  font-size:10px;font-weight:800;letter-spacing:.8px;padding:4px 9px;border-radius:7px;
+  background:rgba(124,92,255,.16);color:#b7a6ff;border:1px solid rgba(124,92,255,.3);
+}
+.chip.gold{background:rgba(245,158,11,.14);color:#fcd34d;border-color:rgba(245,158,11,.32)}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.card-pad{padding:16px;margin-bottom:16px}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+input,textarea{
+  width:100%;padding:12px 13px;border-radius:12px;font-size:14px;color:var(--txt);
+  background:rgba(0,0,0,.3);border:1px solid var(--line);outline:none;
+}
+input:focus,textarea:focus{border-color:rgba(124,92,255,.7)}
+textarea{min-height:70px;resize:vertical;line-height:1.5}
+::placeholder{color:#5c6377}
+.btn{border:none;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer}
+.btn:active{transform:scale(.97)}
+.btn.primary{color:#fff;background:linear-gradient(135deg,var(--violet),#4f46e5);box-shadow:0 8px 22px rgba(124,92,255,.35)}
+.btn.ghost{color:var(--txt);background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.btn.small{padding:8px 13px;font-size:12px;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:140px}
+
+/* 论坛 */
+.post{padding:15px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
+.post-top{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:linear-gradient(135deg,#312e81,#1e1b4b);color:#c7d2fe;flex:none}
+.post-meta{font-size:12px;color:var(--muted)}
+.post-meta b{color:#c9cde0;font-size:13px;display:block}
+.post h3{margin:0 0 6px;font-size:15px;line-height:1.4}
+.post p{margin:0;font-size:13px;color:#a6acc0;line-height:1.55}
+.like{display:inline-flex;gap:5px;padding:6px 12px;border-radius:999px;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);font-size:12px;margin-top:10px}
+.like.liked{color:#fda4af;border-color:rgba(244,114,182,.45);background:rgba(244,114,182,.12)}
+
+/* AI 聊天 */
+.chat-wrap{display:flex;flex-direction:column;gap:12px;padding-bottom:78px}
+body.has-player .chat-input{bottom:86px}
+body.has-player .chat-wrap{padding-bottom:150px}
+.msg{max-width:86%;padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--violet),#4f46e5);color:#fff;border-bottom-right-radius:6px}
+.msg.bot{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg.bot.err{color:#fca5a5;border-color:rgba(239,68,68,.4)}
+.typing::after{content:'…';animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.chat-input{
+  position:fixed;left:12px;right:12px;bottom:12px;z-index:35;transition:bottom .25s;
+  display:flex;gap:8px;padding:8px;border-radius:18px;
+  background:rgba(16,16,30,.92);backdrop-filter:blur(20px);border:1px solid rgba(124,92,255,.35);
+}
+.chat-input textarea{flex:1;min-height:44px;max-height:110px;margin:0;border-radius:12px;padding:12px;font-size:14px}
+.chat-input .btn{flex:none;border-radius:12px}
+
+/* 音乐 */
+.song{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;cursor:pointer;background:var(--panel);border:1px solid var(--line);margin-bottom:10px}
+.song.playing{border-color:rgba(124,92,255,.6);background:rgba(124,92,255,.10)}
+.song .cover{width:44px;height:44px;border-radius:11px;flex:none;object-fit:cover;background:#1e1e33}
+.song .info{flex:1;min-width:0}
+.song .info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .info span{font-size:12px;color:var(--muted)}
+.tagvip{font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#221a02;margin-left:6px}
+.tagfree{font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3);margin-left:6px}
+.player{
+  position:fixed;left:12px;right:12px;bottom:12px;z-index:40;display:flex;align-items:center;gap:12px;
+  padding:11px 14px;border-radius:18px;background:rgba(16,16,30,.92);backdrop-filter:blur(20px);
+  border:1px solid rgba(124,92,255,.35);box-shadow:0 16px 50px rgba(0,0,0,.6);
+}
+.player .cover{width:42px;height:42px;border-radius:11px;flex:none;object-fit:cover}
+.player .info{flex:1;min-width:0}
+.player .info b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .info span{font-size:11px;color:var(--muted)}
+.pbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13px;display:grid;place-items:center;cursor:pointer}
+.pbtn.main{background:linear-gradient(135deg,var(--violet),#4f46e5);border:none;width:40px;height:40px;font-size:15px}
+.bar{position:absolute;left:14px;right:14px;bottom:6px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));transition:width .5s linear}
+
+/* 视频 */
+.vframe{width:100%;aspect-ratio:16/9;border-radius:14px;border:1px solid var(--line);background:#000;display:block;margin-top:14px}
+.sitelist{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.site{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:14px}
+.site span:last-child{color:var(--muted);font-size:12px}
+.hint{font-size:11px;color:#5c6377;line-height:1.6;margin-top:12px}
+
+/* 照片 */
+.photo-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(min-width:640px){.photo-grid{grid-template-columns:repeat(4,1fr)}}
+.photo{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#111}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .del{
+  position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;border:none;
+  background:rgba(0,0,0,.6);color:#fff;font-size:12px;cursor:pointer;
+}
+.photo-name{position:absolute;left:0;right:0;bottom:0;font-size:9px;padding:4px 6px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:12px}
+.viewer img{max-width:100%;max-height:100%;border-radius:8px}
+.viewer .close{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid #333;background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:40px 10px}
+
+/* 开发中 */
+.dev-wrap{text-align:center;padding:60px 20px}
+.dev-orb{width:88px;height:88px;margin:0 auto 22px;border-radius:26px;display:grid;place-items:center;font-size:38px;background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(34,211,238,.18));border:1px solid rgba(124,92,255,.35);animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.dev-wrap h3{margin:0 0 8px;font-size:18px}
+.dev-wrap p{margin:0;color:var(--muted);font-size:13px}
+
+#toast{
+  position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);z-index:90;
+  background:rgba(20,20,36,.95);border:1px solid rgba(124,92,255,.4);color:#e9ebf5;
+  padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;max-width:88vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.footer{text-align:center;font-size:11px;color:#4b5162;padding:26px 16px 34px}
 </style>
 </head>
 <body>
-<header><h1>趣味工具箱 · 离线版</h1></header>
 
-<div class="grid">
-  <div class="card">
-    <div class="tag">运势</div>
-    <h2>今日运势</h2>
-    <div id="fortune-out" class="output">点下方按钮抽签</div>
-    <button onclick="drawFortune()">抽一条运势</button>
-  </div>
-
-  <div class="card">
-    <div class="tag">矩阵雨</div>
-    <h2>终端矩阵雨</h2>
-    <canvas id="matrix"></canvas>
-    <div style="display:flex; gap:8px;">
-      <button onclick="startMatrix()">开始</button>
-      <button onclick="stopMatrix()" style="background:#666;">停止</button>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">沙</div>
+    <div>
+      <div class="brand-name">沙总专用工具箱</div>
+      <div class="brand-sub">多功能 · 一体化</div>
     </div>
   </div>
+  <div class="search">
+    <span>🔍</span>
+    <input id="searchInput" placeholder="搜索功能…" oninput="renderGrid()">
+  </div>
+</header>
 
-  <div class="card">
-    <div class="tag">随机</div>
-    <h2>骰子 / 硬币</h2>
-    <div id="dice-out" class="output">🎲 投掷看看</div>
-    <div style="display:flex; gap:8px;">
-      <button onclick="rollDice()">骰子</button>
-      <button onclick="flipCoin()">硬币</button>
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-cat="全部">全部</button>
+  <button class="tab" data-cat="工具">工具</button>
+  <button class="tab" data-cat="娱乐">娱乐</button>
+  <button class="tab" data-cat="社区">社区</button>
+  <button class="tab" data-cat="未开发">未开发</button>
+</nav>
+
+<main id="grid" class="grid"></main>
+
+<!-- AI -->
+<section id="view-ai" class="view">
+  <div class="view-head">
+    <button class="back" onclick="goHome()">←</button>
+    <h2>AI 助手</h2><span class="chip">在线</span>
+  </div>
+  <div id="chatWrap" class="chat-wrap"></div>
+  <div class="chat-input" id="chatBar">
+    <textarea id="chatText" placeholder="问我任何问题…" rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
+    <button class="btn primary" id="sendBtn" onclick="sendChat()">发送</button>
+  </div>
+</section>
+
+
+<!-- 论坛 -->
+<section id="view-forum" class="view">
+  <div class="view-head">
+    <button class="back" onclick="goHome()">←</button>
+    <h2>社区论坛</h2><span class="chip">互动</span>
+  </div>
+  <div class="glass card-pad">
+    <input id="postTitle" placeholder="帖子标题">
+    <textarea id="postContent" placeholder="说点什么…"></textarea>
+    <div class="row" style="margin-top:10px">
+      <input id="postAuthor" placeholder="昵称（可留空）" style="flex:1">
+      <button class="btn primary" onclick="addPost()">发布</button>
     </div>
   </div>
+  <div id="postList"></div>
+</section>
 
-  <div class="card">
-    <div class="tag">决定</div>
-    <h2>选择困难症</h2>
-    <input id="choice-input" placeholder="用逗号分隔选项，如：吃饭,睡觉,打豆豆" style="width:100%;padding:8px;border-radius:6px;border:1px solid #45a29e;background:#0b0c10;color:#c5c6c7;">
-    <div id="choice-out" class="output" style="min-height:2.4rem;"></div>
-    <button onclick="pickChoice()">帮我选一个</button>
+<!-- 音乐 -->
+<section id="view-music" class="view">
+  <div class="view-head">
+    <button class="back" onclick="goHome()">←</button>
+    <h2>音乐 VIP</h2><span class="chip gold">在线播放</span>
   </div>
-</div>
+  <div class="row" style="margin-bottom:14px">
+    <input id="musicSearch" placeholder="歌名 / 歌手，回车搜索" onkeydown="if(event.key==='Enter')searchMusic()">
+    <button class="btn primary small" onclick="searchMusic()">搜索</button>
+  </div>
+  <div id="songList"></div>
+  <div class="hint">歌单来自公开接口，仅供试听。更多资源可去 <a href="https://www.gequbao.com/" target="_blank" style="color:#a78bfa">歌曲宝</a>。</div>
+</section>
 
-<div class="foot">单文件离线版 · 所有内容内嵌，无需服务器，无需网络 · 保存在 /sdcard/Download/DSH-Go/out/fun-standalone/index.html</div>
+<!-- 视频 -->
+<section id="view-video" class="view">
+  <div class="view-head">
+    <button class="back" onclick="goHome()">←</button>
+    <h2>视频 VIP</h2><span class="chip gold">解析</span>
+  </div>
+  <div class="glass card-pad">
+    <label>粘贴会员视频链接（腾讯 / 爱奇艺 / 优酷 / 芒果…）</label>
+    <input id="videoUrl" placeholder="https://v.qq.com/x/cover/…">
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" onclick="playVideo()">解析播放</button>
+      <button class="btn ghost small" onclick="closeVideo()">关闭播放器</button>
+    </div>
+    <div id="videoBox"></div>
+  </div>
+  <div class="hint" style="margin-bottom:8px">影视搜索（点击跳转第三方站点）：</div>
+  <div class="sitelist">
+    <a class="site" href="https://www.ikanbot.com/" target="_blank"><span>🥝 爱看机器人</span><span>搜索 / 在线播放</span></a>
+    <a class="site" href="https://www.gequbao.com/" target="_blank"><span>🎵 歌曲宝</span><span>音乐下载</span></a>
+    <a class="site" href="https://jx.xmflv.com/" target="_blank"><span>🎬 西瓜解析</span><span>万能解析站</span></a>
+  </div>
+</section>
+
+<!-- 照片 -->
+<section id="view-photos" class="view">
+  <div class="view-head">
+    <button class="back" onclick="goHome()">←</button>
+    <h2>珍存照片</h2><span class="chip">本地存储</span>
+  </div>
+  <div class="photo-actions">
+    <button class="btn primary" onclick="document.getElementById('photoInput').click()">＋ 导入照片</button>
+    <button class="btn ghost small" onclick="clearPhotos()">清空全部</button>
+    <span id="photoCount" style="font-size:12px;color:#8b91a7;align-self:center"></span>
+  </div>
+  <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
+  <div id="photoGrid" class="photo-grid"></div>
+  <div class="hint">照片只保存在你手机浏览器本地（IndexedDB），不会上传到任何服务器。清除浏览器数据会丢失，重要照片请另行备份。</div>
+</section>
+
+<!-- 开发中 -->
+<section id="view-dev" class="view">
+  <div class="view-head">
+    <button class="back" onclick="goHome()">←</button>
+    <h2 id="devTitle">更多功能</h2><span class="chip">规划中</span>
+  </div>
+  <div class="dev-wrap">
+    <div class="dev-orb">🚧</div>
+    <h3>正在开发中</h3>
+    <p>这个板块还在打磨，敬请期待后续版本。</p>
+  </div>
+</section>
+
+<div id="toast"></div>
+<div class="footer">沙总专用工具箱 · 前端演示 · 照片数据仅存本机</div>
 
 <script>
-const fortunes = [
-  "今天适合拆快递，不适合拆感情。",
-  "有人会在你不经意时提起三年前的一件事。",
-  "手机电量剩 30% 以下时，不要做重大决定。",
-  "下一条通知里，藏着一个小惊喜。",
-  "今晚失眠的人，明早会想通一件事。",
-  "不要相信自称『昨天就告诉过你』的人。",
-  "街角那家新开的店，今天半价。",
-  "把耳机线缠好，明天不用找。",
-  "今天适合说『我爱你』，不适合说『我们分手』。",
-  "你下一次刷到的短视频，会恰好说中你的心事。"
+const $ = s => document.querySelector(s);
+
+const features = [
+  { id:'ai',     title:'AI 助手',   desc:'在线问答，随时可用', icon:'🤖', grad:'linear-gradient(135deg,#7c5cff,#4f46e5)', cat:'工具', badge:'NEW' },
+  { id:'photos', title:'珍存照片', desc:'导入并本地保存照片', icon:'🖼️', grad:'linear-gradient(135deg,#f472b6,#db2777)', cat:'工具' },
+  { id:'music',  title:'音乐 VIP', desc:'搜索即播放，在线听歌', icon:'🎧', grad:'linear-gradient(135deg,#22d3ee,#0ea5e9)', cat:'娱乐' },
+  { id:'video',  title:'视频 VIP', desc:'会员视频解析播放', icon:'🎬', grad:'linear-gradient(135deg,#f59e0b,#ef4444)', cat:'娱乐' },
+  { id:'forum',  title:'社区论坛', desc:'发帖、点赞、交流', icon:'💬', grad:'linear-gradient(135deg,#10b981,#059669)', cat:'社区' },
+  { id:'dev1',   title:'云盘管理', desc:'文件同步，正在开发', icon:'☁️', grad:'linear-gradient(135deg,#64748b,#334155)', cat:'未开发', dev:true },
+  { id:'dev2',   title:'待定模块', desc:'敬请期待', icon:'✨', grad:'linear-gradient(135deg,#64748b,#334155)', cat:'未开发', dev:true }
 ];
 
-function drawFortune() {
-  const f = fortunes[Math.floor(Math.random() * fortunes.length)];
-  const el = document.getElementById('fortune-out');
-  el.style.opacity = 0;
-  setTimeout(() => { el.textContent = f; el.style.opacity = 1; }, 180);
-}
+let activeTab = '全部';
 
-function rollDice() {
-  const n = Math.floor(Math.random() * 6) + 1;
-  const dots = ["⚀","⚁","⚂","⚃","⚄","⚅"];
-  document.getElementById('dice-out').textContent = `骰子：${dots[n-1]} （${n}点）`;
-}
-
-function flipCoin() {
-  const r = Math.random() < 0.5 ? "🪙 正面" : "🪙 反面";
-  document.getElementById('dice-out').textContent = r;
-}
-
-function pickChoice() {
-  const raw = document.getElementById('choice-input').value;
-  const opts = raw.split(',').map(s => s.trim()).filter(s => s);
-  if (opts.length < 2) {
-    document.getElementById('choice-out').textContent = "请输入至少两个选项，用逗号分隔。";
+/* ============ 首页 ============ */
+function renderGrid(){
+  const kw = ($('#searchInput').value || '').trim().toLowerCase();
+  const grid = $('#grid');
+  grid.innerHTML = '';
+  const list = features.filter(f =>
+    (activeTab === '全部' || f.cat === activeTab) &&
+    (!kw || (f.title + f.desc).toLowerCase().includes(kw))
+  );
+  if (!list.length){
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">没有找到相关功能</div>';
     return;
   }
-  const pick = opts[Math.floor(Math.random() * opts.length)];
-  document.getElementById('choice-out').textContent = `建议选：${pick}`;
+  list.forEach((f, i) => {
+    const card = document.createElement('button');
+    card.className = 'feature-card' + (f.dev ? ' dev' : '');
+    card.style.animationDelay = (i * 0.04) + 's';
+    card.innerHTML = `
+      <div class="fc-icon" style="background:${f.grad}">${f.icon}</div>
+      ${f.badge ? `<span class="fc-badge">${f.badge}</span>` : ''}
+      <div class="fc-title">${f.title}</div>
+      <div class="fc-desc">${f.desc}</div>
+      <div class="fc-arrow">→</div>`;
+    card.onclick = () => f.dev ? openDev(f.title) : openView(f.id);
+    grid.appendChild(card);
+  });
 }
 
-/* 矩阵雨 */
-let matrixRaf = null;
-function startMatrix() {
-  const c = document.getElementById('matrix');
-  const ctx = c.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  const rect = c.getBoundingClientRect();
-  c.width = rect.width * dpr;
-  c.height = rect.height * dpr;
-  ctx.scale(dpr, dpr);
-  const w = rect.width, h = rect.height;
-  const font = 14;
-  const cols = Math.ceil(w / font);
-  const drops = Array(cols).fill(1);
-  const chars = "01アイウエオカキクケコサシスセソタチツテトABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*";
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    activeTab = t.dataset.cat;
+    renderGrid();
+  };
+});
 
-  function draw() {
-    ctx.fillStyle = 'rgba(0,0,0,0.06)';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#0f0';
-    ctx.font = font + 'px monospace';
-    for (let i = 0; i < cols; i++) {
-      const text = chars[Math.floor(Math.random() * chars.length)];
-      ctx.fillText(text, i * font, drops[i] * font);
-      if (drops[i] * font > h && Math.random() > 0.975) drops[i] = 0;
-      drops[i]++;
-    }
-    matrixRaf = requestAnimationFrame(draw);
+function openView(id){
+  $('#grid').style.display = 'none';
+  $('#tabs').style.display = 'none';
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('#view-' + id).classList.add('active');
+  window.scrollTo({ top:0 });
+  if (id === 'ai') initChat();
+  if (id === 'music') { if (!songs.length) searchMusic(); }
+  if (id === 'photos') renderPhotos();
+  if (id === 'forum') renderPosts();
+}
+
+function openDev(title){
+  $('#devTitle').textContent = title || '更多功能';
+  openView('dev');
+}
+
+function goHome(){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('#grid').style.display = 'grid';
+  $('#tabs').style.display = 'flex';
+  window.scrollTo({ top:0 });
+}
+
+/* ============ AI 聊天 ============ */
+const chatHistory = [];
+let chatInit = false;
+let chatBusy = false;
+
+function initChat(){
+  if (chatInit) return;
+  chatInit = true;
+  if (!chatHistory.length){
+    addMsg('bot', '你好，我是沙总专用工具箱的 AI 助手。有什么想问的？');
   }
-  if (matrixRaf) cancelAnimationFrame(matrixRaf);
-  draw();
 }
 
-function stopMatrix() {
-  if (matrixRaf) cancelAnimationFrame(matrixRaf);
-  matrixRaf = null;
+function addMsg(role, text, cls){
+  const wrap = $('#chatWrap');
+  const el = document.createElement('div');
+  el.className = 'msg ' + (role === 'user' ? 'me' : 'bot') + (cls ? ' ' + cls : '');
+  el.textContent = text;
+  wrap.appendChild(el);
+  wrap.scrollTop = wrap.scrollHeight;
+  window.scrollTo({ top: document.body.scrollHeight });
+  return el;
 }
 
-// 首次启动矩阵雨
-startMatrix();
+async function sendChat(){
+  if (chatBusy) return;
+  const ta = $('#chatText');
+  const text = ta.value.trim();
+  if (!text) return;
+  ta.value = '';
+  addMsg('user', text);
+  chatHistory.push({ role:'user', content:text });
 
-window.addEventListener('resize', () => { if (matrixRaf) { cancelAnimationFrame(matrixRaf); startMatrix(); } });
+  const wait = addMsg('bot', '正在思考', 'typing');
+  chatBusy = true;
+  $('#sendBtn').disabled = true;
+
+  try {
+    const messages = [
+      { role:'system', content:'你是「沙总专用工具箱」里的 AI 助手。回答简洁、准确、友好，默认使用中文。涉及代码时给出可运行示例。' },
+      ...chatHistory.slice(-10)
+    ];
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ model:'openai', messages, private:true })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '（没有返回内容）';
+    wait.remove();
+    addMsg('bot', reply.trim());
+    chatHistory.push({ role:'assistant', content:reply.trim() });
+  } catch (e){
+    wait.remove();
+    addMsg('bot', '请求失败：' + e.message + '\n可以稍后重试。', 'err');
+  } finally {
+    chatBusy = false;
+    $('#sendBtn').disabled = false;
+  }
+}
+
+/* ============ 论坛 ============ */
+const posts = [
+  { id:1, author:'夜航船', avatar:'夜', time:'2 小时前', title:'这个工具箱界面真不错', content:'暗色渐变很舒服，AI 助手也好用。', likes:12, liked:false },
+  { id:2, author:'阿柴', avatar:'柴', time:'5 小时前', title:'音乐功能终于能直接播放了', content:'搜歌名就能听，方便。', likes:7, liked:false }
+];
+
+function renderPosts(){
+  $('#postList').innerHTML = posts.map(p => `
+    <article class="post">
+      <div class="post-top">
+        <div class="avatar">${p.avatar}</div>
+        <div class="post-meta"><b>${esc(p.author)}</b>${p.time}</div>
+      </div>
+      <h3>${esc(p.title)}</h3>
+      ${p.content ? `<p>${esc(p.content)}</p>` : ''}
+      <span class="like ${p.liked ? 'liked' : ''}" onclick="toggleLike(${p.id})">${p.liked ? '❤️' : '👍'} ${p.likes}</span>
+    </article>
+  `).join('');
+}
+
+function addPost(){
+  const title = $('#postTitle').value.trim();
+  const content = $('#postContent').value.trim();
+  const author = $('#postAuthor').value.trim() || '匿名用户';
+  if (!title){ toast('请输入帖子标题'); return; }
+  posts.unshift({ id:Date.now(), author, avatar:author.slice(0,1), time:'刚刚', title, content, likes:0, liked:false });
+  $('#postTitle').value = '';
+  $('#postContent').value = '';
+  renderPosts();
+  toast('发布成功');
+}
+
+function toggleLike(id){
+  const p = posts.find(x => x.id === id);
+  if (!p) return;
+  p.liked = !p.liked;
+  p.likes += p.liked ? 1 : -1;
+  renderPosts();
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============ 音乐 ============ */
+let songs = [];
+let curSong = null;
+let audio = null;
+
+function ensureAudio(){
+  if (!audio){
+    audio = new Audio();
+    audio.onended = () => nextSong();
+    audio.onerror = () => toast('这首歌暂时无法播放，换一首试试');
+  }
+  return audio;
+}
+
+async function searchMusic(){
+  const kw = $('#musicSearch').value.trim() || '周杰伦';
+  const list = $('#songList');
+  list.innerHTML = '<div class="empty">搜索中…</div>';
+  try {
+    const r = await fetch('https://api.vkeys.cn/v2/music/netease?word=' + encodeURIComponent(kw) + '&num=20');
+    const d = await r.json();
+    songs = (d.data || []).filter(x => x && x.id);
+    if (!songs.length){
+      list.innerHTML = '<div class="empty">没有搜到歌曲</div>';
+      return;
+    }
+    list.innerHTML = songs.map(s => `
+      <div class="song ${curSong && curSong.id === s.id ? 'playing' : ''}" onclick="playSong(${s.id})">
+        <img class="cover" src="${coverOf(s)}" alt="" onerror="this.style.visibility='hidden'">
+        <div class="info">
+          <b>${esc(s.song)}<span class="${s.quality && /臻音|无损|SQ/.test(s.quality) ? 'tagvip' : 'tagfree'}">${s.quality && /臻音|无损|SQ/.test(s.quality) ? 'VIP' : '试听'}</span></b>
+          <span>${esc(s.singer || '')}</span>
+        </div>
+        <span style="color:#8b91a7">▶</span>
+      </div>
+    `).join('');
+  } catch (e){
+    list.innerHTML = '<div class="empty">搜索失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function coverOf(s){
+  let u = s.cover || '';
+  if (u.startsWith('http://')) u = 'https://' + u.slice(7);
+  return u;
+}
+
+function playSong(id){
+  const s = songs.find(x => x.id === id);
+  if (!s) return;
+  curSong = s;
+  const a = ensureAudio();
+  a.src = 'https://api.injahow.cn/meting/?server=netease&type=url&id=' + encodeURIComponent(s.id);
+  a.play().then(() => {
+    showPlayer(s);
+    markPlaying();
+  }).catch(() => toast('播放被拦截，请再点一次'));
+}
+
+function showPlayer(s){
+  let p = $('#player');
+  if (!p){
+    p = document.createElement('div');
+    p.id = 'player';
+    p.className = 'player';
+    p.innerHTML = `
+      <img class="cover" id="pCover" alt="">
+      <div class="info"><b id="pTitle">—</b><span id="pArtist">—</span></div>
+      <button class="pbtn main" id="pToggle" onclick="togglePlay()">⏸</button>
+      <button class="pbtn" onclick="nextSong()">⏭</button>
+      <button class="pbtn" onclick="closePlayer()">✕</button>
+      <div class="bar"><i id="pBar"></i></div>`;
+    document.body.appendChild(p);
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) $('#pBar').style.width = (audio.currentTime / audio.duration * 100) + '%';
+    });
+  }
+  p.classList.remove('hidden');
+  document.body.classList.add('has-player');
+  $('#pCover').src = coverOf(s);
+  $('#pTitle').textContent = s.song;
+  $('#pArtist').textContent = s.singer || '';
+  $('#pToggle').textContent = '⏸';
+  $('#pBar').style.width = '0%';
+}
+
+function markPlaying(){
+  document.querySelectorAll('.song').forEach(el => el.classList.remove('playing'));
+  if (curSong){
+    const idx = songs.findIndex(x => x.id === curSong.id);
+    const el = document.querySelectorAll('.song')[idx];
+    if (el) el.classList.add('playing');
+  }
+}
+
+function togglePlay(){
+  const a = ensureAudio();
+  if (a.paused){ a.play(); $('#pToggle').textContent = '⏸'; }
+  else { a.pause(); $('#pToggle').textContent = '▶'; }
+}
+
+function nextSong(){
+  if (!songs.length) return;
+  const idx = curSong ? songs.findIndex(x => x.id === curSong.id) : -1;
+  playSong(songs[(idx + 1) % songs.length].id);
+}
+
+function closePlayer(){
+  if (audio){ audio.pause(); }
+  curSong = null;
+  const p = $('#player');
+  if (p) p.classList.add('hidden');
+  document.body.classList.remove('has-player');
+  markPlaying();
+}
+
+/* ============ 视频 ============ */
+function playVideo(){
+  const url = $('#videoUrl').value.trim();
+  if (!url){ toast('请先粘贴视频链接'); return; }
+  $('#videoBox').innerHTML = `<iframe class="vframe" src="https://jx.xmflv.com/?url=${encodeURIComponent(url)}" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
+  $('#videoBox').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function closeVideo(){ $('#videoBox').innerHTML = ''; }
+
+/* ============ 珍存照片 ============ */
+let dbPromise = null;
+function openDB(){
+  if (!dbPromise){
+    dbPromise = new Promise((res, rej) => {
+      const r = indexedDB.open('shazong_photos', 1);
+      r.onupgradeneeded = () => {
+        if (!r.result.objectStoreNames.contains('photos')) r.result.createObjectStore('photos', { keyPath:'id' });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  return dbPromise;
+}
+
+async function dbOp(mode, fn){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('photos', mode);
+    const store = tx.objectStore('photos');
+    const req = fn(store);
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+async function addPhoto(rec){ return dbOp('readwrite', s => s.put(rec)); }
+async function getPhotos(){ return dbOp('readonly', s => s.getAll()); }
+async function delPhoto(id){ return dbOp('readwrite', s => s.delete(id)); }
+async function clearAll(){ return dbOp('readwrite', s => s.clear()); }
+
+async function importPhotos(files){
+  const list = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+  if (!list.length) return;
+  let ok = 0;
+  for (const f of list){
+    try {
+      const data = await readAsDataURL(f);
+      await addPhoto({ id: Date.now() + '_' + Math.random().toString(36).slice(2), name:f.name, data, time:Date.now() });
+      ok++;
+    } catch (e){ /* 跳过失败的文件 */ }
+  }
+  toast('已导入 ' + ok + ' 张照片');
+  renderPhotos();
+}
+
+function readAsDataURL(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(file);
+  });
+}
+
+async function renderPhotos(){
+  const grid = $('#photoGrid');
+  try {
+    const all = (await getPhotos()).sort((a,b) => b.time - a.time);
+    $('#photoCount').textContent = all.length ? '共 ' + all.length + ' 张' : '';
+    if (!all.length){
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">还没有照片，点「导入照片」试试</div>';
+      return;
+    }
+    grid.innerHTML = all.map(p => `
+      <div class="photo">
+        <img src="${p.data}" alt="${esc(p.name)}" onclick="viewPhoto('${p.id}')">
+        <button class="del" onclick="removePhoto(event,'${p.id}')">✕</button>
+        <div class="photo-name">${esc(p.name)}</div>
+      </div>
+    `).join('');
+  } catch (e){
+    grid.innerHTML = '<div class="empty">读取失败：' + esc(e.message) + '</div>';
+  }
+}
+
+async function removePhoto(ev, id){
+  ev.stopPropagation();
+  await delPhoto(id);
+  toast('已删除');
+  renderPhotos();
+}
+
+async function clearPhotos(){
+  const all = await getPhotos();
+  if (!all.length) return;
+  if (!confirm('确定清空全部 ' + all.length + ' 张照片？此操作不可恢复。')) return;
+  await clearAll();
+  toast('已清空');
+  renderPhotos();
+}
+
+async function viewPhoto(id){
+  const all = await getPhotos();
+  const p = all.find(x => x.id === id);
+  if (!p) return;
+  const v = document.createElement('div');
+  v.className = 'viewer';
+  v.innerHTML = `<img src="${p.data}" alt=""><button class="close">✕</button>`;
+  v.querySelector('.close').onclick = () => v.remove();
+  v.onclick = e => { if (e.target === v) v.remove(); };
+  document.body.appendChild(v);
+}
+
+/* 绑定文件选择（脚本在 body 末尾，元素已存在） */
+$('#photoInput').addEventListener('change', e => {
+  importPhotos(e.target.files);
+  e.target.value = '';
+});
+
+/* ============ 通用 ============ */
+let toastTimer = null;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ============ 启动 ============ */
+renderGrid();
 </script>
 </body>
 </html>
