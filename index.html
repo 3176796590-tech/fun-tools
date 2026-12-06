@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07070f">
 <title>沙总专用工具箱</title>
+<link rel="preconnect" href="https://api.vkeys.cn" crossorigin>
+<link rel="preconnect" href="https://api.injahow.cn" crossorigin>
+<link rel="preconnect" href="https://text.pollinations.ai" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://api.github.com">
 <style>
 :root{
   --bg:#07070f; --panel:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
@@ -312,16 +317,26 @@ body.has-player .chat-wrap{padding-bottom:150px}
 <section id="view-photos" class="view">
   <div class="view-head">
     <button class="back" onclick="goHome()">←</button>
-    <h2>珍存照片</h2><span class="chip">本地存储</span>
+    <h2>珍存照片</h2><span class="chip">云端</span>
+  </div>
+  <div class="glass card-pad">
+    <label>云端存储（GitHub）</label>
+    <input id="ghToken" type="password" placeholder="粘贴 GitHub Token（只保存在本机）">
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary small" onclick="saveToken()">保存 Token</button>
+      <button class="btn ghost small" onclick="clearToken()">清除</button>
+      <span id="tokenState" style="font-size:12px;color:#8b91a7;align-self:center"></span>
+    </div>
+    <div class="hint">生成方式：GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → 勾选 <b>public_repo</b> → Generate。照片存进 <code>fun-tools/photos/</code>，换手机、换浏览器打开同一链接都能看到。</div>
   </div>
   <div class="photo-actions">
-    <button class="btn primary" onclick="document.getElementById('photoInput').click()">＋ 导入照片</button>
-    <button class="btn ghost small" onclick="clearPhotos()">清空全部</button>
+    <button class="btn primary" onclick="document.getElementById('photoInput').click()">＋ 上传照片</button>
+    <button class="btn ghost small" onclick="renderPhotos()">刷新</button>
     <span id="photoCount" style="font-size:12px;color:#8b91a7;align-self:center"></span>
   </div>
   <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
   <div id="photoGrid" class="photo-grid"></div>
-  <div class="hint">照片只保存在你手机浏览器本地（IndexedDB），不会上传到任何服务器。清除浏览器数据会丢失，重要照片请另行备份。</div>
+  <div class="hint">照片存放在你的 GitHub 仓库 photos 目录，属于公开可访问，敏感图片不要放。上传后约 30 秒~1 分钟生效。</div>
 </section>
 
 <!-- 开发中 -->
@@ -338,14 +353,15 @@ body.has-player .chat-wrap{padding-bottom:150px}
 </section>
 
 <div id="toast"></div>
-<div class="footer">沙总专用工具箱 · 前端演示 · 照片数据仅存本机</div>
+<div class="footer">沙总专用工具箱 · 照片存于你的 GitHub 仓库<br>
+<a href="https://cdn.jsdelivr.net/gh/3176796590-tech/fun-tools@main/index.html" target="_blank" style="color:#7c5cff">⚡ 国内加速线路</a></div>
 
 <script>
 const $ = s => document.querySelector(s);
 
 const features = [
   { id:'ai',     title:'AI 助手',   desc:'在线问答，随时可用', icon:'🤖', grad:'linear-gradient(135deg,#7c5cff,#4f46e5)', cat:'工具', badge:'NEW' },
-  { id:'photos', title:'珍存照片', desc:'导入并本地保存照片', icon:'🖼️', grad:'linear-gradient(135deg,#f472b6,#db2777)', cat:'工具' },
+  { id:'photos', title:'珍存照片', desc:'云端保存，多设备同步', icon:'🖼️', grad:'linear-gradient(135deg,#f472b6,#db2777)', cat:'工具' },
   { id:'music',  title:'音乐 VIP', desc:'搜索即播放，在线听歌', icon:'🎧', grad:'linear-gradient(135deg,#22d3ee,#0ea5e9)', cat:'娱乐' },
   { id:'video',  title:'视频 VIP', desc:'会员视频解析播放', icon:'🎬', grad:'linear-gradient(135deg,#f59e0b,#ef4444)', cat:'娱乐' },
   { id:'forum',  title:'社区论坛', desc:'发帖、点赞、交流', icon:'💬', grad:'linear-gradient(135deg,#10b981,#059669)', cat:'社区' },
@@ -648,51 +664,110 @@ function playVideo(){
 
 function closeVideo(){ $('#videoBox').innerHTML = ''; }
 
-/* ============ 珍存照片 ============ */
-let dbPromise = null;
-function openDB(){
-  if (!dbPromise){
-    dbPromise = new Promise((res, rej) => {
-      const r = indexedDB.open('shazong_photos', 1);
-      r.onupgradeneeded = () => {
-        if (!r.result.objectStoreNames.contains('photos')) r.result.createObjectStore('photos', { keyPath:'id' });
-      };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-  }
-  return dbPromise;
+/* ============ 珍存照片（云端 GitHub） ============ */
+const PH_OWNER='3176796590-tech', PH_REPO='fun-tools', PH_BRANCH='main', PH_DIR='photos';
+let photoCache = [];
+
+function ghHeaders(){
+  const t = localStorage.getItem('gh_token') || '';
+  const h = { 'Accept':'application/vnd.github+json' };
+  if (t) h['Authorization'] = 'Bearer ' + t;
+  return h;
 }
 
-async function dbOp(mode, fn){
-  const db = await openDB();
-  return new Promise((res, rej) => {
-    const tx = db.transaction('photos', mode);
-    const store = tx.objectStore('photos');
-    const req = fn(store);
-    tx.oncomplete = () => res(req && req.result);
-    tx.onerror = () => rej(tx.error);
-  });
+function tokenOf(){ return localStorage.getItem('gh_token') || ''; }
+
+function updateTokenState(){
+  const has = !!tokenOf();
+  const el = $('#tokenState');
+  if (!el) return;
+  el.textContent = has ? '✓ 已连接 GitHub' : '未设置（仅能浏览）';
+  el.style.color = has ? '#4ade80' : '#8b91a7';
+  const box = $('#ghToken');
+  if (box && has && !box.dataset.touched) box.placeholder = 'Token 已保存（重新输入可覆盖）';
 }
 
-async function addPhoto(rec){ return dbOp('readwrite', s => s.put(rec)); }
-async function getPhotos(){ return dbOp('readonly', s => s.getAll()); }
-async function delPhoto(id){ return dbOp('readwrite', s => s.delete(id)); }
-async function clearAll(){ return dbOp('readwrite', s => s.clear()); }
-
-async function importPhotos(files){
-  const list = Array.from(files || []).filter(f => f.type.startsWith('image/'));
-  if (!list.length) return;
-  let ok = 0;
-  for (const f of list){
-    try {
-      const data = await readAsDataURL(f);
-      await addPhoto({ id: Date.now() + '_' + Math.random().toString(36).slice(2), name:f.name, data, time:Date.now() });
-      ok++;
-    } catch (e){ /* 跳过失败的文件 */ }
-  }
-  toast('已导入 ' + ok + ' 张照片');
+function saveToken(){
+  const t = $('#ghToken').value.trim();
+  if (!t) { toast('请粘贴 Token'); return; }
+  localStorage.setItem('gh_token', t);
+  $('#ghToken').value = '';
+  updateTokenState();
+  toast('Token 已保存');
   renderPhotos();
+}
+
+function clearToken(){
+  localStorage.removeItem('gh_token');
+  $('#ghToken').value = '';
+  updateTokenState();
+  toast('已清除 Token');
+  renderPhotos();
+}
+
+function photoSrc(name){
+  // 同域走 GitHub Pages CDN，避免 raw 域名在国内被限速
+  return 'https://' + PH_OWNER + '.github.io/' + PH_REPO + '/' + PH_DIR + '/' + encodeURIComponent(name);
+}
+
+function isImg(n){ return /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(n); }
+
+// 有 Token：GitHub API（最新）；无 Token：jsDelivr 文件列表（无频率限制，适合多人访问）
+async function ghList(){
+  if (tokenOf()){
+    try { return await ghListAPI(); } catch (e){ /* 降级 */ }
+  }
+  try {
+    const r = await fetch('https://data.jsdelivr.com/v1/packages/gh/' + PH_OWNER + '/' + PH_REPO + '@' + PH_BRANCH + '?structure=flat');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    return (d.files || [])
+      .filter(f => f.name.indexOf('/' + PH_DIR + '/') === 0 && isImg(f.name))
+      .map(f => ({ name: f.name.split('/').pop(), sha: f.hash, size: f.size }))
+      .sort((a, b) => b.name.localeCompare(a.name));
+  } catch (e){
+    return await ghListAPI();
+  }
+}
+
+async function ghListAPI(){
+  const r = await fetch('https://api.github.com/repos/' + PH_OWNER + '/' + PH_REPO + '/contents/' + PH_DIR + '?ref=' + PH_BRANCH + '&t=' + Date.now(), { headers: ghHeaders() });
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const arr = await r.json();
+  return (Array.isArray(arr) ? arr : []).filter(x => x.type === 'file' && isImg(x.name));
+}
+
+async function ghPut(name, base64){
+  if (!tokenOf()) throw new Error('请先设置 Token');
+  const r = await fetch('https://api.github.com/repos/' + PH_OWNER + '/' + PH_REPO + '/contents/' + PH_DIR + '/' + encodeURIComponent(name), {
+    method:'PUT',
+    headers: Object.assign({}, ghHeaders(), { 'Content-Type':'application/json' }),
+    body: JSON.stringify({ message:'add photo ' + name, content: base64, branch: PH_BRANCH })
+  });
+  if (!r.ok){
+    let msg = 'HTTP ' + r.status;
+    try { const j = await r.json(); if (j && j.message) msg = j.message; } catch(e){}
+    throw new Error(msg);
+  }
+}
+
+async function findSha(name){
+  try {
+    const list = await ghListAPI();
+    const f = list.find(x => x.name === name);
+    return f ? f.sha : null;
+  } catch (e){ return null; }
+}
+
+async function ghDel(name, sha){
+  if (!tokenOf()) throw new Error('请先设置 Token');
+  const r = await fetch('https://api.github.com/repos/' + PH_OWNER + '/' + PH_REPO + '/contents/' + PH_DIR + '/' + encodeURIComponent(name), {
+    method:'DELETE',
+    headers: Object.assign({}, ghHeaders(), { 'Content-Type':'application/json' }),
+    body: JSON.stringify({ message:'delete photo ' + name, sha: sha, branch: PH_BRANCH })
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
 }
 
 function readAsDataURL(file){
@@ -704,60 +779,83 @@ function readAsDataURL(file){
   });
 }
 
+async function importPhotos(files){
+  const list = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+  if (!list.length) return;
+  if (!tokenOf()) { toast('请先设置 GitHub Token'); return; }
+  let ok = 0, fail = 0;
+  for (const f of list){
+    if (f.size > 8 * 1024 * 1024) { fail++; continue; }
+    try {
+      const dataUrl = await readAsDataURL(f);
+      const b64 = dataUrl.split(',')[1] || '';
+      const safe = f.name.replace(/[^\w.\-]+/g, '_').slice(-60) || 'photo.png';
+      const name = Date.now() + '_' + safe;
+      await ghPut(name, b64);
+      ok++;
+    } catch (e) { fail++; }
+  }
+  toast('上传成功 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张' : ''));
+  setTimeout(renderPhotos, 800);
+}
+
 async function renderPhotos(){
   const grid = $('#photoGrid');
+  updateTokenState();
+  grid.innerHTML = '<div class="empty" style="grid-column:1/-1">加载中…</div>';
   try {
-    const all = (await getPhotos()).sort((a,b) => b.time - a.time);
-    $('#photoCount').textContent = all.length ? '共 ' + all.length + ' 张' : '';
-    if (!all.length){
-      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">还没有照片，点「导入照片」试试</div>';
+    const files = await ghList();
+    photoCache = files;
+    $('#photoCount').textContent = files.length ? '共 ' + files.length + ' 张' : '';
+    if (!files.length){
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">还没有照片' + (tokenOf() ? '，点「上传照片」试试' : '，先设置 Token 才能上传') + '</div>';
       return;
     }
-    grid.innerHTML = all.map(p => `
-      <div class="photo">
-        <img src="${p.data}" alt="${esc(p.name)}" onclick="viewPhoto('${p.id}')">
-        <button class="del" onclick="removePhoto(event,'${p.id}')">✕</button>
-        <div class="photo-name">${esc(p.name)}</div>
-      </div>
-    `).join('');
+    grid.innerHTML = files.map((p, i) => {
+      const name = p.name;
+      return '<div class="photo">' +
+        '<img loading="lazy" src="' + photoSrc(name) + '" alt="" onclick="viewPhoto(' + i + ')">' +
+        '<button class="del" onclick="removePhoto(event,' + i + ')">✕</button>' +
+        '<div class="photo-name">' + esc(prettyName(name)) + '</div>' +
+      '</div>';
+    }).join('');
   } catch (e){
     grid.innerHTML = '<div class="empty">读取失败：' + esc(e.message) + '</div>';
   }
 }
 
-async function removePhoto(ev, id){
+function prettyName(n){
+  return n.replace(/^\d+_/, '');
+}
+
+async function removePhoto(ev, i){
   ev.stopPropagation();
-  await delPhoto(id);
-  toast('已删除');
-  renderPhotos();
+  const p = photoCache[i];
+  if (!p) return;
+  if (!confirm('删除这张照片？')) return;
+  try {
+    let sha = p.sha;
+    if (sha && sha.length > 64) sha = await findSha(p.name);  // jsDelivr 的 hash 不是 blob sha
+    if (!sha) sha = await findSha(p.name);
+    if (!sha) throw new Error('找不到文件版本信息');
+    await ghDel(p.name, sha);
+    toast('已删除');
+    setTimeout(renderPhotos, 600);
+  } catch (e){
+    toast('删除失败：' + e.message);
+  }
 }
 
-async function clearPhotos(){
-  const all = await getPhotos();
-  if (!all.length) return;
-  if (!confirm('确定清空全部 ' + all.length + ' 张照片？此操作不可恢复。')) return;
-  await clearAll();
-  toast('已清空');
-  renderPhotos();
-}
-
-async function viewPhoto(id){
-  const all = await getPhotos();
-  const p = all.find(x => x.id === id);
+function viewPhoto(i){
+  const p = photoCache[i];
   if (!p) return;
   const v = document.createElement('div');
   v.className = 'viewer';
-  v.innerHTML = `<img src="${p.data}" alt=""><button class="close">✕</button>`;
+  v.innerHTML = '<img src="' + photoSrc(p.name) + '" alt=""><button class="close">✕</button>';
   v.querySelector('.close').onclick = () => v.remove();
   v.onclick = e => { if (e.target === v) v.remove(); };
   document.body.appendChild(v);
 }
-
-/* 绑定文件选择（脚本在 body 末尾，元素已存在） */
-$('#photoInput').addEventListener('change', e => {
-  importPhotos(e.target.files);
-  e.target.value = '';
-});
 
 /* ============ 通用 ============ */
 let toastTimer = null;
